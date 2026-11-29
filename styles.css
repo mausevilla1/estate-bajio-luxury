@@ -3492,6 +3492,41 @@ body.ficha-en-info .ficha-barra-flecha { opacity: 0; }
   color: var(--text-light);
   white-space: nowrap;
 }
+.ficha-barra-recorrido {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid currentColor;
+  color: var(--azul-praetora);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ficha-barra-recorrido:hover { opacity: 0.85; }
+.ficha-barra-recorrido:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.ficha-barra-recorrido-corto { display: none; }
+@media (width < 1024px) {
+  .ficha-barra-recorrido-largo { display: none; }
+  .ficha-barra-recorrido-corto { display: inline; }
+  .ficha-barra:has(> .ficha-barra-recorrido) { column-gap: 10px; }
+}
+@media (max-width: 767px) {
+  .ficha-barra:has(> .ficha-barra-recorrido) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    justify-items: start;
+  }
+}
+@media (max-width: 389px) {
+  .ficha-barra:has(> .ficha-barra-recorrido) {
+    column-gap: 6px;
+    padding-inline: 12px;
+  }
+}
 .ficha-barra-consultar {
   position: relative;
   align-self: center;

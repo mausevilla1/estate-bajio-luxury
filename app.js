@@ -1014,6 +1014,17 @@ function initHeaderScroll() {
       consultar.rel = 'noopener';
       consultar.textContent = 'Consultar';
       consultar.setAttribute('aria-label', cons.texto + ' por WhatsApp');
+      var urlRecorrido = urlRecorrido3D(p);
+      if (urlRecorrido) {
+        var recorrido = document.createElement('a');
+        recorrido.className = 'ficha-barra-recorrido';
+        recorrido.href = urlRecorrido;
+        recorrido.target = '_blank';
+        recorrido.rel = 'noopener';
+        recorrido.setAttribute('aria-label', 'Recorrido 360° de ' + p.title);
+        recorrido.innerHTML = '<span class="ficha-barra-recorrido-largo">Recorrido 360°</span><span class="ficha-barra-recorrido-corto">360°</span>';
+        barra.appendChild(recorrido);
+      }
       barra.appendChild(consultar);
     }
 
