@@ -7,7 +7,7 @@ function esc(s) {
 }
 
 /* Recorridos 360 por casa (clave = slug de data.js). Luis, 26-nov: Córdoba y Granada ya llevan su recorrido 360 en /recorridos/<casa>/. Si la URL está vacía, la ficha no muestra el botón. */
-const RECORRIDOS_3D = { 'casa-cordoba': '/recorridos/cordoba/', 'casa-granada': '/recorridos/granada/' };
+const RECORRIDOS_3D = { 'casa-cordoba': '/recorridos/cordoba/', 'casa-granada': '/recorridos/granada/', 'casa-olivos': '/recorridos/olivos/' };
 function urlRecorrido3D(p) {
   return (p && p.slug && RECORRIDOS_3D[p.slug]) || '';
 }
