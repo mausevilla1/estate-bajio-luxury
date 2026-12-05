@@ -1,9 +1,201 @@
 <!doctype html>
 <html lang="es">
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob: https://cloudflareinsights.com; worker-src blob:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob: https://cloudflareinsights.com; worker-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Casa Granada · Recorrido 360°</title>
+<link rel="icon" href="data:,">
+<script>
+const recorrido = (() => {
+  const puntos = [
+    {"id": "01", "nombre": "Acceso de la calle", "etiqueta": "Ir al acceso de la calle", "planta": "Planta baja", "src": "fotos/01.jpg", "yaw": -89.8, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "02", "yaw": -90.8, "pitch": -28.3, "llega": -90.8}]},
+    {"id": "02", "nombre": "Escalera de acceso", "etiqueta": "Ir a la escalera de acceso", "planta": "Planta baja", "src": "fotos/02.webp", "yaw": -89.8, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "01", "yaw": 89.2, "pitch": -28.4, "llega": 89.2}, {"a": "03", "yaw": -75.6, "pitch": -22.4, "llega": 91.2}]},
+    {"id": "03", "nombre": "Jardín lateral", "etiqueta": "Ir al jardín lateral", "planta": "Planta baja", "src": "fotos/03.webp", "yaw": 77, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "02", "yaw": -88.8, "pitch": -20, "llega": 104.4}, {"a": "04", "yaw": 85.1, "pitch": -26.1, "llega": -78.1}]},
+    {"id": "04", "nombre": "Vestíbulo", "etiqueta": "Ir al vestíbulo", "planta": "Planta baja", "src": "fotos/04.jpg", "yaw": -161, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "03", "yaw": 101.9, "pitch": -44.2, "llega": -94.9}, {"a": "05", "yaw": -151.5, "pitch": -40.6, "llega": -145.9}, {"a": "10", "yaw": 7.7, "pitch": -45, "llega": -41.1}, {"a": "16", "yaw": -103.6, "pitch": -40.1, "llega": 90.3}]},
+    {"id": "05", "nombre": "Cocina y comedor", "etiqueta": "Ir a la cocina y comedor", "planta": "Planta baja", "src": "fotos/05.jpg", "yaw": -140.1, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "04", "yaw": 34.1, "pitch": -22.2, "llega": 28.5}, {"a": "06", "yaw": -153.6, "pitch": -32.6, "llega": -152.6}]},
+    {"id": "06", "nombre": "Pasillo entre patios", "etiqueta": "Ir al pasillo entre patios", "planta": "Planta baja", "src": "fotos/06.webp", "yaw": -149.1, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "05", "yaw": 27.4, "pitch": -20, "llega": 26.4}, {"a": "07", "yaw": -146.7, "pitch": -20, "llega": -64.3}]},
+    {"id": "07", "nombre": "Estancia", "etiqueta": "Ir a la estancia", "planta": "Planta baja", "src": "fotos/07.webp", "yaw": 3.3, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "06", "yaw": 115.7, "pitch": -20, "llega": 33.3}, {"a": "08", "yaw": -49.1, "pitch": -45, "llega": 84.2}]},
+    {"id": "08", "nombre": "Jardín", "etiqueta": "Ir al jardín", "planta": "Planta baja", "src": "fotos/08.webp", "yaw": -94.9, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "07", "yaw": -95.8, "pitch": -20, "llega": 130.9}, {"a": "09", "yaw": 64.5, "pitch": -24.8, "llega": 159.4}]},
+    {"id": "09", "nombre": "Terraza pergolada", "etiqueta": "Ir a la terraza pergolada", "planta": "Planta baja", "src": "fotos/09.webp", "yaw": 0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "08", "yaw": -20.6, "pitch": -20, "llega": -115.5}]},
+    {"id": "10", "nombre": "Recámara de planta baja", "etiqueta": "Ir a la recámara de planta baja", "planta": "Planta baja", "src": "fotos/10.jpg", "yaw": -124.8, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "04", "yaw": 138.9, "pitch": -45, "llega": -172.3}, {"a": "21", "yaw": -31.7, "pitch": -29.2, "llega": -26.4}]},
+    {"id": "21", "nombre": "Baño y vestidor de planta baja", "etiqueta": "Ir al baño y vestidor de planta baja", "planta": "Planta baja", "src": "fotos/21.jpg", "yaw": -104.6, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "10", "yaw": 153.6, "pitch": -45, "llega": 148.3}]},
+    {"id": "11", "nombre": "Recámara principal", "etiqueta": "Ir a la recámara principal", "planta": "Planta alta", "src": "fotos/11.jpg", "yaw": -0.4, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "12", "yaw": 99.6, "pitch": -22.6, "llega": 159.4}]},
+    {"id": "12", "nombre": "Pasillo a la recámara principal", "etiqueta": "Ir al pasillo a la recámara principal", "planta": "Planta alta", "src": "fotos/12.jpg", "yaw": -30.6, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "11", "yaw": -20.6, "pitch": -22.6, "llega": -80.4}, {"a": "13", "yaw": 142.2, "pitch": -26.2, "llega": -167.8}, {"a": "16", "yaw": 149.4, "pitch": -20, "llega": -75}]},
+    {"id": "13", "nombre": "Baño principal", "etiqueta": "Ir al baño principal", "planta": "Planta alta", "src": "fotos/13.jpg", "yaw": -116.7, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "12", "yaw": 12.2, "pitch": -44, "llega": -37.8}, {"a": "16", "yaw": -2.1, "pitch": -44.3, "llega": -67.5}]},
+    {"id": "14", "nombre": "Recámara 2", "etiqueta": "Ir a la recámara 2", "planta": "Planta alta", "src": "fotos/14.jpg", "yaw": 38.1, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "16", "yaw": -133.2, "pitch": -31.4, "llega": -126.3}, {"a": "15", "yaw": -55.3, "pitch": -41.2, "llega": -32.8}]},
+    {"id": "15", "nombre": "Baño 2", "etiqueta": "Ir al baño 2", "planta": "Planta alta", "src": "fotos/15.jpg", "yaw": -9.5, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "14", "yaw": 147.2, "pitch": -45, "llega": 124.7}]},
+    {"id": "16", "nombre": "Pasillo de la planta alta", "etiqueta": "Ir al pasillo de la planta alta", "planta": "Planta alta", "src": "fotos/16.jpg", "yaw": 105, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "04", "yaw": -89.7, "pitch": -35.8, "llega": 76.4}, {"a": "12", "yaw": 105, "pitch": -20, "llega": -30.6}, {"a": "13", "yaw": 112.5, "pitch": -27, "llega": 177.9}, {"a": "14", "yaw": 53.7, "pitch": -31.4, "llega": 46.8}, {"a": "17", "yaw": -75.8, "pitch": -24.1, "llega": -80.1}]},
+    {"id": "17", "nombre": "Entrada de la recámara 3", "etiqueta": "Ir a la entrada de la recámara 3", "planta": "Planta alta", "src": "fotos/17.webp", "yaw": -79.3, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "16", "yaw": 99.9, "pitch": -24.1, "llega": 104.2}, {"a": "18", "yaw": -135.6, "pitch": -45, "llega": -143.5}, {"a": "19", "yaw": -90.5, "pitch": -22, "llega": 80.6}, {"a": "04", "yaw": 120.4, "pitch": -45, "llega": 76.4}]},
+    {"id": "18", "nombre": "Baño 3", "etiqueta": "Ir al baño 3", "planta": "Planta alta", "src": "fotos/18.jpg", "yaw": -145.7, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "17", "yaw": 36.5, "pitch": -45, "llega": 44.4}]},
+    {"id": "19", "nombre": "Recámara 3", "etiqueta": "Ir a la recámara 3", "planta": "Planta alta", "src": "fotos/19.webp", "yaw": 1.8, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "17", "yaw": -99.4, "pitch": -22, "llega": 89.5}, {"a": "20", "yaw": 79.7, "pitch": -36.1, "llega": -31.1}]},
+    {"id": "20", "nombre": "Terraza de la recámara 3", "etiqueta": "Ir a la terraza de la recámara 3", "planta": "Planta alta", "src": "fotos/20.webp", "yaw": -31.1, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "19", "yaw": 148.9, "pitch": -45, "llega": -100.3}]}
+  ];
+  const query = new URLSearchParams(location.search);
+  const conservarHash = true;
+  const pedido = query.get('punto') || (conservarHash ? location.hash.slice(1) : '');
+  const inicio = puntos.some(p => p.id === pedido) ? pedido : '01';
+  const archivo = punto => punto.src + '?v=20261205-2';
+  const fotos = new Map();
+  function precargar(ruta, priority = 'auto') {
+    if (!fotos.has(ruta)) {
+      const carga = fetch(ruta, { priority }).then(r => {
+        if (!r.ok) throw new Error('Foto no disponible');
+        return r.blob();
+      }).then(blob => URL.createObjectURL(blob)).catch(() => { fotos.delete(ruta); return ruta; });
+      fotos.set(ruta, carga);
+    }
+    return fotos.get(ruta);
+  }
+  precargar(archivo(puntos.find(p => p.id === inicio)), 'high');
+  return { puntos, inicio, archivo, precargar, conservarHash, vistas: {"exterior": {"06": [118, -12, 76], "07": [-104, -10, 100], "08": [180, 9, 68], "09": [180, 5, 65]}} };
+})();
+</script>
 <style>/* Pannellum 2.5.6, https://github.com/mpetroff/pannellum */
 .pnlm-container{margin:0;padding:0;overflow:hidden;position:relative;cursor:default;width:100%;height:100%;font-family:Helvetica,"Nimbus Sans L","Liberation Sans",Arial,sans-serif;background:#f4f4f4 url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2267%22%20height%3D%22100%22%20viewBox%3D%220%200%2067%20100%22%3E%0A%3Cpath%20stroke%3D%22%23ccc%22%20fill%3D%22none%22%20d%3D%22M33.5%2C50%2C0%2C63%2C33.5%2C75%2C67%2C63%2C33.5%2C50m-33.5-50%2C67%2C25m-0.5%2C0%2C0%2C75m-66.5-75%2C67-25m-33.5%2C75%2C0%2C25m0-100%2C0%2C50%22%2F%3E%0A%3C%2Fsvg%3E%0A') repeat;-webkit-user-select:none;-khtml-user-select:none;-moz-user-select:none;-o-user-select:none;-ms-user-select:none;user-select:none;outline:0;line-height:1.4;contain:content}.pnlm-container *{box-sizing:content-box}.pnlm-ui{position:absolute;width:100%;height:100%;z-index:1}.pnlm-grab{cursor:grab;cursor:url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20height%3D%2226%22%20width%3D%2226%22%3E%0A%3Cpath%20stroke%3D%22%23000%22%20stroke-width%3D%221px%22%20fill%3D%22%23fff%22%20d%3D%22m15.3%2020.5s6.38-6.73%204.64-8.24-3.47%201.01-3.47%201.01%203.61-5.72%201.41-6.49c-2.2-0.769-3.33%204.36-3.33%204.36s0.873-5.76-1.06-5.76-1.58%205.39-1.58%205.39-0.574-4.59-2.18-4.12c-1.61%200.468-0.572%205.51-0.572%205.51s-1.58-4.89-2.93-3.79c-1.35%201.11%200.258%205.25%200.572%206.62%200.836%202.43%202.03%202.94%202.17%205.55%22%2F%3E%0A%3C%2Fsvg%3E%0A') 12 8,default}.pnlm-grabbing{cursor:grabbing;cursor:url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20height%3D%2226%22%20width%3D%2226%22%3E%0A%3Cpath%20stroke%3D%22%23000%22%20stroke-width%3D%221px%22%20fill%3D%22%23fff%22%20d%3D%22m15.3%2020.5s5.07-5.29%203.77-6.74c-1.31-1.45-2.53%200.14-2.53%200.14s2.74-3.29%200.535-4.06c-2.2-0.769-2.52%201.3-2.52%201.3s0.81-2.13-1.12-2.13-1.52%201.77-1.52%201.77-0.261-1.59-1.87-1.12c-1.61%200.468-0.874%202.17-0.874%202.17s-0.651-1.55-2-0.445c-1.35%201.11-0.68%202.25-0.365%203.62%200.836%202.43%202.03%202.94%202.17%205.55%22%2F%3E%0A%3C%2Fsvg%3E%0A') 12 8,default}.pnlm-sprite{background-image:url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2226%22%20height%3D%22208%22%3E%0A%3Ccircle%20fill-opacity%3D%22.78%22%20cy%3D%22117%22%20cx%3D%2213%22%20r%3D%2211%22%20fill%3D%22%23fff%22%2F%3E%0A%3Ccircle%20fill-opacity%3D%22.78%22%20cy%3D%22143%22%20cx%3D%2213%22%20r%3D%2211%22%20fill%3D%22%23fff%22%2F%3E%0A%3Ccircle%20cy%3D%22169%22%20cx%3D%2213%22%20r%3D%227%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%2F%3E%0A%3Ccircle%20cy%3D%22195%22%20cx%3D%2213%22%20r%3D%227%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%2F%3E%0A%3Ccircle%20cx%3D%2213%22%20cy%3D%22195%22%20r%3D%222.5%22%2F%3E%0A%3Cpath%20d%3D%22m5%2083v6h2v-4h4v-2zm10%200v2h4v4h2v-6zm-5%205v6h6v-6zm-5%205v6h6v-2h-4v-4zm14%200v4h-4v2h6v-6z%22%2F%3E%0A%3Cpath%20d%3D%22m13%20110a7%207%200%200%200%20-7%207%207%207%200%200%200%207%207%207%207%200%200%200%207%20-7%207%207%200%200%200%20-7%20-7zm-1%203h2v2h-2zm0%203h2v5h-2z%22%2F%3E%0A%3Cpath%20d%3D%22m5%2057v6h2v-4h4v-2zm10%200v2h4v4h2v-6zm-10%2010v6h6v-2h-4v-4zm14%200v4h-4v2h6v-6z%22%2F%3E%0A%3Cpath%20d%3D%22m17%2038v2h-8v-2z%22%2F%3E%0A%3Cpath%20d%3D%22m12%209v3h-3v2h3v3h2v-3h3v-2h-3v-3z%22%2F%3E%0A%3Cpath%20d%3D%22m13%20136-6.125%206.125h4.375v7.875h3.5v-7.875h4.375z%22%2F%3E%0A%3Cpath%20d%3D%22m10.428%20173.33v-5.77l5-2.89v5.77zm1-1.73%203-1.73-3.001-1.74z%22%2F%3E%0A%3C%2Fsvg%3E%0A')}.pnlm-container:-moz-full-screen{height:100%!important;width:100%!important;position:static!important}.pnlm-container:-webkit-full-screen{height:100%!important;width:100%!important;position:static!important}.pnlm-container:-ms-fullscreen{height:100%!important;width:100%!important;position:static!important}.pnlm-container:fullscreen{height:100%!important;width:100%!important;position:static!important}.pnlm-render-container{cursor:inherit;position:absolute;height:100%;width:100%}.pnlm-controls{margin-top:4px;background-color:#fff;border:1px solid #999;border-color:rgba(0,0,0,0.4);border-radius:3px;cursor:pointer;z-index:2;-webkit-transform:translateZ(9999px);transform:translateZ(9999px)}.pnlm-control:hover{background-color:#f8f8f8}.pnlm-controls-container{position:absolute;top:0;left:4px;z-index:1}.pnlm-zoom-controls{width:26px;height:52px}.pnlm-zoom-in{width:100%;height:50%;position:absolute;top:0;border-radius:3px 3px 0 0}.pnlm-zoom-out{width:100%;height:50%;position:absolute;bottom:0;background-position:0 -26px;border-top:1px solid #ddd;border-top-color:rgba(0,0,0,0.10);border-radius:0 0 3px 3px}.pnlm-fullscreen-toggle-button,.pnlm-orientation-button,.pnlm-hot-spot-debug-indicator{width:26px;height:26px}.pnlm-hot-spot-debug-indicator{position:absolute;top:50%;left:50%;width:26px;height:26px;margin:-13px 0 0 -13px;background-color:rgba(255,255,255,0.5);border-radius:13px;display:none}.pnlm-orientation-button-inactive{background-position:0 -156px}.pnlm-orientation-button-active{background-position:0 -182px}.pnlm-fullscreen-toggle-button-inactive{background-position:0 -52px}.pnlm-fullscreen-toggle-button-active{background-position:0 -78px}.pnlm-panorama-info{position:absolute;bottom:4px;background-color:rgba(0,0,0,0.7);border-radius:0 3px 3px 0;padding-right:10px;color:#fff;text-align:left;display:none;z-index:2;-webkit-transform:translateZ(9999px);transform:translateZ(9999px)}.pnlm-title-box{position:relative;font-size:20px;display:table;padding-left:5px;margin-bottom:3px}.pnlm-author-box{position:relative;font-size:12px;display:table;padding-left:5px}.pnlm-load-box{position:absolute;top:50%;left:50%;width:200px;height:150px;margin:-75px 0 0 -100px;background-color:rgba(0,0,0,0.7);border-radius:3px;text-align:center;font-size:20px;display:none;color:#fff}.pnlm-load-box p{margin:20px 0}.pnlm-lbox{position:absolute;top:50%;left:50%;width:20px;height:20px;margin:-10px 0 0 -10px;display:none}.pnlm-loading{animation-duration:1.5s;-webkit-animation-duration:1.5s;animation-name:pnlm-mv;-webkit-animation-name:pnlm-mv;animation-iteration-count:infinite;-webkit-animation-iteration-count:infinite;animation-timing-function:linear;-webkit-animation-timing-function:linear;height:10px;width:10px;background-color:#fff;position:relative}@keyframes pnlm-mv{from{left:0;top:0}25%{left:10px;top:0}50%{left:10px;top:10px}75%{left:0;top:10px}to{left:0;top:0}}@-webkit-keyframes pnlm-mv{from{left:0;top:0}25%{left:10px;top:0}50%{left:10px;top:10px}75%{left:0;top:10px}to{left:0;top:0}}.pnlm-load-button{position:absolute;top:50%;left:50%;width:200px;height:100px;margin:-50px 0 0 -100px;background-color:rgba(0,0,0,.7);border-radius:3px;text-align:center;font-size:20px;display:table;color:#fff;cursor:pointer}.pnlm-load-button:hover{background-color:rgba(0,0,0,.8)}.pnlm-load-button p{display:table-cell;vertical-align:middle}.pnlm-info-box{font-size:15px;position:absolute;top:50%;left:50%;width:200px;height:150px;margin:-75px 0 0 -100px;background-color:#000;border-radius:3px;display:table;text-align:center;color:#fff;table-layout:fixed}.pnlm-info-box a,.pnlm-author-box a{color:#fff;word-wrap:break-word;overflow-wrap:break-word}.pnlm-info-box p{display:table-cell;vertical-align:middle;padding:0 5px 0 5px}.pnlm-error-msg{display:none}.pnlm-about-msg{font-size:11px;line-height:11px;color:#fff;padding:5px 8px 5px 8px;background:rgba(0,0,0,0.7);border-radius:3px;position:absolute;top:50px;left:50px;display:none;opacity:0;-moz-transition:opacity .3s ease-in-out;-webkit-transition:opacity .3s ease-in-out;-o-transition:opacity .3s ease-in-out;-ms-transition:opacity .3s ease-in-out;transition:opacity .3s ease-in-out;z-index:1}.pnlm-about-msg a:link,.pnlm-about-msg a:visited{color:#fff}.pnlm-about-msg a:hover,.pnlm-about-msg a:active{color:#eee}.pnlm-hotspot-base{position:absolute;visibility:hidden;cursor:default;vertical-align:middle;top:0;z-index:1}.pnlm-hotspot{height:26px;width:26px;border-radius:13px}.pnlm-hotspot:hover{background-color:rgba(255,255,255,0.2)}.pnlm-hotspot.pnlm-info{background-position:0 -104px}.pnlm-hotspot.pnlm-scene{background-position:0 -130px}div.pnlm-tooltip span{visibility:hidden;position:absolute;border-radius:3px;background-color:rgba(0,0,0,0.7);color:#fff;text-align:center;max-width:200px;padding:5px 10px;margin-left:-220px;cursor:default}div.pnlm-tooltip:hover span{visibility:visible}div.pnlm-tooltip:hover span:after{content:'';position:absolute;width:0;height:0;border-width:10px;border-style:solid;border-color:rgba(0,0,0,0.7) transparent transparent transparent;bottom:-20px;left:-10px;margin:0 50%}.pnlm-compass{position:absolute;width:50px;height:50px;right:4px;bottom:4px;border-radius:25px;background-image:url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20height%3D%2250%22%20width%3D%2250%22%3E%0A%3Cpath%20d%3D%22m24.5078%206-3.2578%2018h7.5l-3.25781-18h-0.984376zm-3.2578%2020%203.2578%2018h0.9844l3.2578-18h-7.5zm1.19531%200.9941h5.10938l-2.5547%2014.1075-2.5547-14.1075z%22%2F%3E%0A%3C%2Fsvg%3E%0A');cursor:default;display:none}.pnlm-world{position:absolute;left:50%;top:50%}.pnlm-face{position:absolute;-webkit-transform-origin:0 0;transform-origin:0 0}.pnlm-dragfix,.pnlm-preview-img{position:absolute;height:100%;width:100%}.pnlm-preview-img{background-size:cover;background-position:center}.pnlm-lbar{width:150px;margin:0 auto;border:#fff 1px solid;height:6px}.pnlm-lbar-fill{background:#fff;height:100%;width:0}.pnlm-lmsg{font-size:12px}.pnlm-fade-img{position:absolute;top:0;left:0}.pnlm-pointer{cursor:pointer}</style>
+<style>
+:root {
+  color-scheme: dark;
+  --fondo: #101416;
+  --tinta: #fff;
+  --acento: #fff;
+  --borde: #edf2ef47;
+  font-family: "Acumin Pro", Arial, sans-serif;
+  color: var(--tinta);
+  background: var(--fondo);
+}
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--fondo); }
+button, a { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
+#recorrido, #panorama, #velo { position: absolute; inset: 0; }
+#panorama { background: var(--fondo); touch-action: none; }
+#panorama .pnlm-load-box, #panorama .pnlm-about-msg, #panorama .pnlm-panorama-info { display: none !important; }
+#velo { z-index: 2; background: var(--fondo); opacity: 0; pointer-events: none; transition: opacity .32s ease-out; }
+body[data-fase="avance"] #velo { opacity: 1; transition: opacity .32s ease-in .26s; }
+body[data-fase="carga"] #velo { opacity: 1; transition: none; }
+body[data-fase="avance"] .salto, body[data-fase="carga"] .salto { opacity: 0; pointer-events: none; }
+.salto { width: 46px; height: 46px; display: grid; place-items: center; cursor: pointer; transition: opacity .2s; }
+.anillo { display: grid; place-items: center; width: 34px; height: 34px; box-sizing: border-box;
+  border: 1.5px solid var(--tinta); border-radius: 50%; background: #10191d4d; box-shadow: 0 2px 10px #10191d88;
+  transform: scaleY(.62); transition: transform .25s, background .25s; pointer-events: none; }
+.anillo::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--tinta); }
+.salto:hover .anillo, .salto:focus-visible .anillo, .salto.cerca .anillo { transform: scale(1.18) scaleY(.62); background: var(--acento); }
+.salto:focus-visible { outline: none; }
+.salto:focus-visible .anillo { outline: 2px solid var(--tinta); outline-offset: 3px; }
+header { position: absolute; inset: 0 0 auto; z-index: 3; pointer-events: none; display: flex; align-items: flex-start;
+  justify-content: space-between; gap: 16px; padding: max(22px,env(safe-area-inset-top)) max(28px,env(safe-area-inset-right)) 36px max(28px,env(safe-area-inset-left));
+  background: linear-gradient(to bottom,#0d171bdd,transparent); }
+.marca { display: inline-block; pointer-events: auto; font-size: .69rem; letter-spacing: .24em; font-weight: 700;
+  line-height: 1.5; text-decoration: none; color: var(--acento); text-shadow: 0 1px 4px #111; }
+h1 { margin: 5px 0 0; font-weight: 550; font-size: clamp(1rem,2.3vw,1.65rem); line-height: 1.16; text-shadow: 0 1px 8px #111; }
+.llega { animation: titulo-llega .6s ease both; }
+@keyframes titulo-llega { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+nav { display: flex; align-items: center; gap: 6px; flex-shrink: 0; pointer-events: auto; }
+.control, .accion { border: 1px solid var(--borde); border-radius: 6px; background: #10191de8;
+  color: var(--tinta); min-height: 44px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.control { padding: 0 14px; font-size: .85rem; font-weight: 600; gap: 9px; }
+.icono { width: 44px; padding: 0; }
+.control svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.65; }
+.control:hover, .accion:hover, .espacio:hover { border-color: var(--acento); }
+.nota { position: absolute; bottom: max(14px,env(safe-area-inset-bottom)); left: max(18px,env(safe-area-inset-left)); z-index: 3;
+  margin: 0; font-size: .72rem; color: #fff; text-shadow: 0 1px 3px #000,0 0 6px #000; pointer-events: none; }
+#carga, #error { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 3; margin: 0; text-align: center; }
+dialog { color: var(--tinta); background: var(--fondo); border: 1px solid var(--borde); border-radius: 10px;
+  width: min(380px,calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 24px; box-shadow: 0 16px 60px #0005; }
+dialog::backdrop { background: #0e171bc2; }
+dialog h2 { margin: 0; font-size: 1.25rem; font-weight: 550; line-height: 1.35; }
+#espacios { margin: max(76px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) 0 auto; max-height: calc(100dvh - 92px); padding: 16px; }
+#espacios[open] { display: flex; flex-direction: column; overflow: hidden; }
+#espacios .fila { flex: none; }
+#lista-espacios { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#espacios h3 { font-size: .8rem; margin: 20px 4px 6px; color: var(--acento); }
+.espacio { display: block; width: 100%; text-align: left; font: inherit; padding: 11px 8px; min-height: 44px; color: var(--tinta);
+  background: transparent; border: 1px solid transparent; border-bottom-color: var(--borde); }
+.espacio[aria-current] { color: var(--acento); font-weight: 650; }
+.acciones { display: grid; gap: 10px; }
+.accion { width: 100%; padding: 11px 14px; font-size: .95rem; text-align: center; }
+.primaria { color: var(--fondo); background: var(--acento); border-color: transparent; font-weight: 650; }
+#final small { display: block; margin-top: 19px; text-align: center; opacity: .78; }
+#girar h2 { margin-bottom: 20px; }
+@media (max-width: 600px) {
+  header { gap: 8px; padding: max(12px,env(safe-area-inset-top)) 12px 28px; }
+  nav { gap: 4px; } .control { padding-inline: 9px; } .icono { width: 40px; padding: 0; }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  #espacios { inset: auto 0 0; margin: 0; width: 100%; max-width: none; max-height: 55dvh;
+    padding: 8px max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+    border-radius: 14px 14px 0 0; }
+  #espacios::backdrop { background: #0e171b3d; }
+  #lista-espacios { scroll-padding-top: 30px; }
+  #espacios h3 { position: sticky; top: 0; z-index: 1; padding: 6px 4px 4px; margin: 0;
+    background: var(--fondo); }
+  .espacio { min-height: 40px; padding: 0 8px; line-height: 1.2; }
+  @media (orientation: portrait) and (prefers-reduced-motion: no-preference) {
+    #espacios[open] { animation: subir-espacios .18s ease-out; }
+  }
+  @media (orientation: landscape) {
+    #espacios { inset: 0 0 0 auto; width: min(380px,55vw); height: 100dvh; max-height: 100dvh;
+      padding-top: max(8px,env(safe-area-inset-top)); border-radius: 10px 0 0 10px; }
+  }
+}
+@keyframes subir-espacios { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@media (max-width: 480px),(max-height: 480px) { .salto { width: 42px; height: 42px; } .anillo { width: 30px; height: 30px; } }
+@media (prefers-reduced-motion: reduce) {
+  .llega { animation: none; } #velo, .salto, .anillo { transition: none !important; }
+}
+
+</style>
+</head>
+<body>
+<main id="recorrido" aria-label="Recorrido de Casa Granada">
+  <div id="panorama" aria-label="Vista panorámica" tabindex="0"></div>
+  <div id="velo" aria-hidden="true"></div>
+  <p id="carga" role="status" hidden>Cargando…</p>
+  <p id="error" role="alert" hidden></p>
+  <header>
+    <div><a class="marca" href="/">PRAETORA</a><h1 id="punto" aria-live="polite"></h1></div>
+    <nav aria-label="Controles del recorrido">
+      <button type="button" class="control" id="abrir-espacios" aria-haspopup="dialog" aria-controls="espacios" aria-expanded="false">Espacios</button>
+      <button type="button" class="control icono" id="pantalla" aria-label="Pantalla completa" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg>
+      </button>
+      <button type="button" class="control icono" id="cerrar" aria-label="Cerrar el recorrido">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </nav>
+  </header>
+  <p class="nota">Imagen ilustrativa</p>
+</main>
+<dialog id="espacios" aria-labelledby="nombre-lista">
+  <div class="fila"><h2 id="nombre-lista">Espacios</h2>
+    <button type="button" class="control icono" id="cerrar-espacios" aria-label="Cerrar espacios">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div id="lista-espacios"></div>
+</dialog>
+<dialog id="girar" aria-labelledby="aviso-girar">
+  <h2 id="aviso-girar">Gira tu celular para recorrer la casa en 360°</h2>
+  <div class="acciones">
+    <button class="accion primaria" type="button" id="vertical">Continuar en vertical</button>
+    <button class="accion" type="button" id="horizontal" hidden>Ver en pantalla completa</button>
+  </div>
+</dialog>
+<dialog id="final" aria-label="Opciones del recorrido">
+  <div class="acciones">
+    <a class="accion primaria" href="https://wa.me/525564738881?text=Hola%2C%20me%20interesa%20Casa%20Granada%20(Club%20de%20Golf%20Malanqu%C3%ADn)." target="_blank" rel="noopener">Consultar esta casa</a>
+    <button class="accion" type="button" id="seguir">Seguir recorriendo</button>
+    <a class="accion" href="/casa-granada">Salir del recorrido</a>
+  </div>
+  <small>Imagen ilustrativa</small>
+</dialog>
+<noscript>Activa JavaScript para abrir el recorrido.</noscript>
+
 <script>
 /*
  * libpannellum - A WebGL and CSS 3D transform based Panorama Renderer
@@ -4617,228 +4809,248 @@ return {
 
 </script>
 <script>
-/* Para saltar de punto a punto ya no hace falta picar exactamente en la flecha.
-   Un toque o clic (sin arrastrar) dentro de un radio angular alrededor de una flecha lleva a ese punto. Si hay
-   varias flechas dentro del radio, gana la más cercana. Al pasar el mouse cerca, la flecha que se tomaría se
-   ilumina y el cursor cambia a mano. Funciona con cualquier visor de Pannellum: envuelve pannellum.viewer, así
-   que sirve igual para hotSpots con clickHandlerFunc (Córdoba) y para los de tipo 'scene' con sceneId (Granada).
-   Va justo después de la librería de Pannellum y antes del código del recorrido. */
-(function () {
+(() => {
   'use strict';
-  if (!window.pannellum || window.pannellum.__saltosCercanos) return;
-  var RADIO_MIN = 14;        // grados: radio mínimo alrededor de la flecha
-  var RADIO_FRAC = 0.2;      // ...o el 20 % del campo de visión horizontal, el que sea mayor
-  var MOVIMIENTO_MAX = 8;    // px: más que esto ya es arrastre, no toque
-  var css = document.createElement('style');
-  css.textContent = '.pnlm-hotspot-base.salto-cerca{box-shadow:0 0 0 5px rgba(245,206,130,.75),0 0 14px 6px rgba(245,206,130,.45)!important;border-radius:50%}';
-  document.head.appendChild(css);
+  const { puntos, inicio, archivo, precargar, vistas, conservarHash } = recorrido;
+  const porId = new Map(puntos.map(p => [p.id, p]));
+  const el = id => document.getElementById(id);
+  const pano = el('panorama');
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+  const vertical = matchMedia('(pointer: coarse) and (orientation: portrait)');
+  const cuerpo = document.body;
+  let visor, actual, ocupado = false, aceptoVertical = false;
+  let aviso, gesto, marcado;
+  const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
+  const fase = nombre => { cuerpo.dataset.fase = nombre; };
 
-  function vec(pitch, yaw) {
-    var p = pitch * Math.PI / 180, y = yaw * Math.PI / 180;
-    return [Math.cos(p) * Math.sin(y), Math.sin(p), Math.cos(p) * Math.cos(y)];
-  }
-  function angulo(a, b) {
-    var u = vec(a[0], a[1]), v = vec(b[0], b[1]);
-    var d = u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
-    return Math.acos(Math.max(-1, Math.min(1, d))) * 180 / Math.PI;
-  }
-  function saltables(viewer) {
-    var cfg = viewer.getConfig && viewer.getConfig();
-    return ((cfg && cfg.hotSpots) || []).filter(function (h) { return h.sceneId || h.clickHandlerFunc; });
-  }
-  function masCercano(viewer, e) {
-    var c;
-    try { c = viewer.mouseEventToCoords(e); } catch (err) { return null; }
-    if (!c || isNaN(c[0]) || isNaN(c[1])) return null;
-    var radio = Math.max(RADIO_MIN, RADIO_FRAC * viewer.getHfov());
-    var mejor = null, dmin = Infinity;
-    saltables(viewer).forEach(function (h) {
-      var d = angulo(c, [h.pitch, h.yaw]);
-      if (d < dmin) { dmin = d; mejor = h; }
+  function animar(ms, pintar) {
+    if (quieto.matches) { pintar(1); return Promise.resolve(); }
+    return new Promise(fin => {
+      const inicio = performance.now();
+      function cuadro(t) {
+        const k = quieto.matches ? 1 : limitar((t - inicio) / ms, 0, 1);
+        pintar(k < .5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2);
+        if (k < 1) requestAnimationFrame(cuadro);
+        else fin();
+      }
+      requestAnimationFrame(cuadro);
     });
-    return dmin <= radio ? mejor : null;
-  }
-  function saltar(viewer, h, e) {
-    if (h.sceneId) viewer.loadScene(h.sceneId, h.targetPitch, h.targetYaw, h.targetHfov);
-    else h.clickHandlerFunc(e, h.clickHandlerArgs);
-  }
-  function sobreControl(t) {
-    return t && t.closest && t.closest('.pnlm-hotspot-base, .pnlm-controls-container, .pnlm-panorama-info, button, a, select, dialog');
   }
 
-  function enganchar(contenedor) {
-    if (contenedor.__saltosCercanos) return;
-    contenedor.__saltosCercanos = true;
-    var inicio = null, marcado = null;
-    function desmarcar() {
-      if (marcado && marcado.div) marcado.div.classList.remove('salto-cerca');
-      marcado = null; contenedor.style.cursor = '';
+  function anillo(div, salto) {
+    const destino = porId.get(salto.a);
+    div.dataset.destino = salto.a;
+    div.setAttribute('role', 'button');
+    div.tabIndex = 0;
+    div.setAttribute('aria-label', destino.etiqueta);
+    const aro = document.createElement('span');
+    aro.className = 'anillo';
+    aro.setAttribute('aria-hidden', 'true');
+    div.append(aro);
+    div.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        caminar(salto.a, salto);
+      }
+    });
+    // Los lectores de pantalla pueden activar el botón sin producir eventos de puntero.
+    div.addEventListener('click', e => { if (e.detail === 0) caminar(salto.a, salto); });
+  }
+
+  function masCercano(e) {
+    let elegido = null, menor = Infinity;
+    for (const div of pano.querySelectorAll('.salto')) {
+      if (getComputedStyle(div).visibility !== 'visible') continue;
+      const aro = div.querySelector('.anillo').getBoundingClientRect();
+      const dx = e.clientX - (aro.left + aro.width / 2);
+      const dy = e.clientY - (aro.top + aro.height / 2);
+      const largo = Math.hypot(dx, dy);
+      const radio = largo ? 1 / Math.hypot(dx / largo / (aro.width / 2), dy / largo / (aro.height / 2)) : 0;
+      const distancia = Math.max(0, largo - radio);
+      if (distancia <= 33 && distancia < menor) { elegido = div; menor = distancia; }
     }
-    contenedor.addEventListener('pointerdown', function (e) {
-      inicio = (e.isPrimary !== false && !sobreControl(e.target)) ? {x: e.clientX, y: e.clientY} : null;
-    }, true);
-    contenedor.addEventListener('pointerup', function (e) {
-      var v = contenedor.__visor, i = inicio; inicio = null;
-      if (!v || !i || sobreControl(e.target)) return;
-      if (Math.hypot(e.clientX - i.x, e.clientY - i.y) > MOVIMIENTO_MAX) return;
-      var h = masCercano(v, e);
-      if (h) { desmarcar(); saltar(v, h, e); }
-    }, true);
-    contenedor.addEventListener('pointermove', function (e) {
-      var v = contenedor.__visor;
-      if (!v || e.pointerType === 'touch' || e.buttons) return;
-      var h = sobreControl(e.target) ? null : masCercano(v, e);
-      if (h === marcado) return;
-      desmarcar();
-      if (h) { marcado = h; if (h.div) h.div.classList.add('salto-cerca'); contenedor.style.cursor = 'pointer'; }
-    }, true);
-    contenedor.addEventListener('pointerleave', desmarcar, true);
+    return elegido;
+  }
+  pano.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0 || ocupado) { gesto = null; return; }
+    gesto = { id:e.pointerId, x:e.clientX, y:e.clientY };
+  }, true);
+  pano.addEventListener('pointermove', e => {
+    if (gesto && Math.hypot(e.clientX-gesto.x, e.clientY-gesto.y) > 8) gesto = null;
+    if (e.pointerType === 'mouse' && !e.buttons && !ocupado) {
+      const nuevo = masCercano(e);
+      if (nuevo !== marcado) {
+        marcado?.classList.remove('cerca');
+        nuevo?.classList.add('cerca');
+        marcado = nuevo;
+      }
+    }
+  }, true);
+  pano.addEventListener('pointerleave', () => { marcado?.classList.remove('cerca'); marcado = null; });
+  pano.addEventListener('pointercancel', () => { gesto = null; }, true);
+  pano.addEventListener('pointerup', e => {
+    const g = gesto;
+    gesto = null;
+    if (!g || g.id !== e.pointerId || Math.hypot(e.clientX-g.x, e.clientY-g.y)>8) return;
+    const boton = e.target.closest('.salto') || masCercano(e);
+    if (boton) caminar(boton.dataset.destino, actual.flechas.find(f => f.a === boton.dataset.destino));
+  }, true);
+  pano.addEventListener('contextmenu', e => e.preventDefault());
+
+  async function cargar(p, angulo, conPaso) {
+    fase('carga');
+    delete cuerpo.dataset.escenaLista;
+    el('error').hidden = true;
+    aviso = setTimeout(() => { el('carga').hidden = false; }, 700);
+    const ruta = await precargar(archivo(p));
+    if (visor) visor.destroy();
+    const [yaw, pitch, campo] = angulo;
+    const apertura = conPaso && !quieto.matches;
+    visor = pannellum.viewer('panorama', {
+      type: 'equirectangular', panorama: ruta, haov: p.haov, vaov: p.vaov,
+      pitch, yaw, hfov: campo, minHfov: 40, maxHfov: 110,
+      minPitch: -62, maxPitch: p.maxPitch, avoidShowingBackground: true, northOffset: p.norte,
+      autoLoad: true, sceneFadeDuration: 0, ignoreGPanoXMP: true, showControls: false,
+      keyboardZoom: true, escapeHTML: true, strings: { loadingLabel: '', bylineLabel: '' },
+      hotSpots: p.flechas.map(f => ({ type:'info', pitch:f.pitch, yaw:f.yaw, cssClass:'salto',
+        createTooltipFunc: anillo, createTooltipArgs: f }))
+    });
+    pano.__visor = visor;
+    await new Promise((ok, fallo) => { visor.on('load', ok); visor.on('error', fallo); });
+    // El límite vertical del panorama puede reducir el campo normal en un celular.
+    const normal = visor.getHfov();
+    if (apertura) visor.setHfov(normal * .86, false);
+    clearTimeout(aviso);
+    el('carga').hidden = true;
+    actual = p;
+    cuerpo.dataset.escenaLista = p.id;
+    if (conservarHash) history.replaceState(null, '', '#' + p.id);
+    const titulo = el('punto');
+    titulo.textContent = p.nombre;
+    titulo.classList.remove('llega');
+    if (conPaso) { void titulo.offsetWidth; titulo.classList.add('llega'); }
+    for (const btn of el('lista-espacios').querySelectorAll('button')) {
+      if (btn.dataset.punto === p.id) btn.setAttribute('aria-current', 'location');
+      else btn.removeAttribute('aria-current');
+    }
+    for (const f of p.flechas) precargar(archivo(porId.get(f.a)));
+    if (apertura) {
+      fase('apertura');
+      await animar(700, k => visor.setHfov(normal * (.86 + .14*k), false));
+    }
+    fase('lista');
   }
 
-  var original = window.pannellum.viewer;
-  window.pannellum.viewer = function (contenedor, config) {
-    var v = original.apply(this, arguments);
+  async function caminar(id, salto) {
+    const p = porId.get(id);
+    if (!p || ocupado || (p === actual && cuerpo.dataset.fase === 'lista')) return;
+    ocupado = true;
+    el('abrir-espacios').disabled = true;
+    const conPaso = !!actual && cuerpo.dataset.fase === 'lista';
     try {
-      var el = v.getContainer ? v.getContainer() : (typeof contenedor === 'string' ? document.getElementById(contenedor) : contenedor);
-      if (el) { el.__visor = v; enganchar(el); }
-    } catch (err) { /* si algo falla, el visor sigue igual que antes */ }
-    return v;
+      if (conPaso && !quieto.matches) {
+        visor.stopMovement();
+        const y = visor.getYaw(), ang = visor.getPitch(), campo = visor.getHfov();
+        const giro = salto ? ((salto.yaw - y + 540) % 360) - 180 : 0;
+        const destinoPitch = salto ? limitar(salto.pitch * .25, -12, 12) : 0;
+        const finCampo = Math.max(40, campo * .62);
+        fase('avance');
+        await animar(620, k => visor.lookAt(ang+(destinoPitch-ang)*k, y+giro*k, campo+(finCampo-campo)*k, false));
+      }
+      const vista = !actual && vistas[new URLSearchParams(location.search).get('vista')]?.[id];
+      await cargar(p, vista || [salto?.llega ?? p.yaw, 0, p.campo], conPaso);
+    } catch {
+      clearTimeout(aviso);
+      el('carga').hidden = true;
+      el('error').textContent = 'No se pudo cargar este espacio.';
+      el('error').hidden = false;
+      fase('error');
+    } finally {
+      ocupado = false;
+      el('abrir-espacios').disabled = false;
+    }
+  }
+
+  const lista = el('espacios'), final = el('final'), girar = el('girar');
+  const grupos = [...new Set(puntos.map(p => p.planta))];
+  for (const planta of grupos) {
+    const seccion = document.createElement('section');
+    el('lista-espacios').append(seccion);
+    if (grupos.length > 1) {
+      const titulo = document.createElement('h3');
+      titulo.textContent = planta;
+      seccion.append(titulo);
+    }
+    for (const p of puntos.filter(p => p.planta === planta)) {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'espacio';
+      btn.textContent = p.nombre; btn.dataset.punto = p.id;
+      btn.addEventListener('click', () => {
+        lista.close();
+        caminar(p.id, actual?.flechas.find(f => f.a === p.id));
+      });
+      seccion.append(btn);
+    }
+  }
+  el('abrir-espacios').onclick = () => {
+    lista.showModal();
+    el('abrir-espacios').setAttribute('aria-expanded', 'true');
+    lista.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
   };
-  window.pannellum.__saltosCercanos = true;
+  lista.addEventListener('click', e => {
+    if (e.target !== lista) return;
+    const r = lista.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX >= r.right || e.clientY < r.top || e.clientY >= r.bottom) lista.close();
+  });
+  lista.onclose = () => el('abrir-espacios').setAttribute('aria-expanded','false');
+  el('cerrar-espacios').onclick = () => lista.close();
+  function mostrarFinal() {
+    if (lista.open) lista.close();
+    if (girar.open) girar.close();
+    if (!final.open) final.showModal();
+  }
+  el('cerrar').onclick = mostrarFinal;
+  el('seguir').onclick = () => { final.close(); pano.focus(); };
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    if (lista.open) lista.close();
+    else if (final.open) { final.close(); pano.focus(); }
+    else mostrarFinal();
+  }, true);
+  function orientar() {
+    if (vertical.matches && !aceptoVertical && !girar.open && !final.open && !lista.open) girar.showModal();
+    if (!vertical.matches && girar.open) girar.close();
+  }
+  el('vertical').onclick = () => { aceptoVertical = true; girar.close(); pano.focus(); };
+  const raiz = document.documentElement;
+  if (document.fullscreenEnabled && raiz.requestFullscreen) {
+    el('pantalla').hidden = el('horizontal').hidden = false;
+    el('pantalla').onclick = async () => {
+      try { if (document.fullscreenElement) await document.exitFullscreen(); else await raiz.requestFullscreen(); }
+      catch { pano.focus(); }
+    };
+    el('horizontal').onclick = async () => {
+      try {
+        await raiz.requestFullscreen();
+        if (screen.orientation?.lock) await screen.orientation.lock('landscape');
+      } catch { /* La orientación depende del navegador. */ }
+      aceptoVertical = true;
+      if (girar.open) girar.close();
+      pano.focus();
+    };
+    document.addEventListener('fullscreenchange', () => {
+      const activa = !!document.fullscreenElement;
+      el('pantalla').setAttribute('aria-pressed', String(activa));
+      el('pantalla').setAttribute('aria-label', activa ? 'Salir de pantalla completa' : 'Pantalla completa');
+      visor?.resize();
+    });
+  }
+  vertical.addEventListener('change', orientar);
+  orientar();
+  caminar(inicio);
 })();
 
 </script>
-
-<style>
-  :root { color-scheme: dark; --bg: #101416; }
-  html, body { margin: 0; height: 100%; background: var(--bg); font-family: "Acumin Pro", Arial, sans-serif; color: #fff; }
-  #pano { position: fixed; inset: 0; }
-  #barra { position: fixed; left: 0; right: 0; top: 0; display: flex; gap: 12px; align-items: center; padding: calc(10px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 10px 52px; flex-wrap: wrap;
-           background: linear-gradient(#0009, #0000); z-index: 5; pointer-events: none; }
-  #barra > * { pointer-events: auto; }
-  #titulo { min-width: 0; font-size: 15px; letter-spacing: .04em; margin-right: auto; text-shadow: 0 1px 4px #000; }
-  #titulo b { font-weight: 600; }
-  button, select { font: inherit; font-size: 13px; color: #fff; background: #15363dcc; border: 1px solid #ffffff55; border-radius: 4px; padding: 6px 10px; cursor: pointer; }
-  button[aria-pressed="true"] { background: #fff; color: #15363d; }
-  button:disabled { opacity: .55; cursor: default; }
-  .flecha { width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: #ffffffd9; border: 2px solid #15363d;
-            box-shadow: 0 2px 10px #0008; cursor: pointer; }
-  .flecha::after { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -4px 0 0 -6px;
-                   border-left: 3px solid #15363d; border-top: 3px solid #15363d; transform: rotate(45deg); }
-  .flecha span { position: absolute; left: 50%; bottom: 54px; transform: translateX(-50%); white-space: nowrap; font-size: 12px;
-                 background: #15363de6; padding: 3px 8px; border-radius: 3px; }
-  #nota { position: fixed; left: 14px; bottom: 10px; font-size: 11px; opacity: .7; z-index: 5; text-shadow: 0 1px 3px #000; }
-  #aviso { position: fixed; left: 14px; bottom: 32px; max-width: min(760px, calc(100% - 28px)); font-size: 13px; line-height: 1.35; background: #6b4200ee;
-           border: 1px solid #ffd27a; border-radius: 4px; padding: 8px 12px; z-index: 5; }
-  #aviso:empty { display: none; }
-</style>
-<div id="pano"></div>
-<div id="barra">
-  <div id="titulo"><b>Casa Granada</b> · <span id="donde"></span></div>
-  <select id="lista" aria-label="Ir a un punto"></select>
-  
-</div>
-<div id="aviso"></div>
-<div id="nota">Imagen ilustrativa</div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<script>
-const D = {"casa":"Casa Granada","aviso":"","nodos":[{"id":"01","nombre":"Acceso de la calle","planta":"baja","versiones":{"foto":{"src":"fotos/01.jpg","vaov":152.72727272727272}},"flechas":[{"a":"02","texto":"Escalera de acceso","yaw":-90.8,"pitch":-28.3,"llega":-90.8}],"vista0":-89.8,"aviso":""},{"id":"02","nombre":"Escalera de acceso","planta":"baja","versiones":{"foto":{"src":"fotos/02.webp","vaov":152.72727272727272}},"flechas":[{"a":"01","texto":"Acceso de la calle","yaw":89.2,"pitch":-28.4,"llega":89.2},{"a":"03","texto":"Bajar · Jardín lateral","yaw":-75.6,"pitch":-22.4,"llega":91.2}],"vista0":-89.8,"aviso":""},{"id":"03","nombre":"Jardín lateral","planta":"baja","versiones":{"foto":{"src":"fotos/03.webp","vaov":152.72727272727272}},"flechas":[{"a":"02","texto":"Subir · Escalera de acceso","yaw":-88.8,"pitch":2.6,"llega":104.4},{"a":"04","texto":"Vestíbulo","yaw":85.1,"pitch":-26.1,"llega":-78.1}],"vista0":77,"aviso":""},{"id":"04","nombre":"Vestíbulo","planta":"baja","versiones":{"foto":{"src":"fotos/04.jpg","vaov":152.72727272727272}},"flechas":[{"a":"03","texto":"Jardín lateral","yaw":101.9,"pitch":-44.2,"llega":-94.9},{"a":"05","texto":"Cocina y comedor","yaw":-151.5,"pitch":-40.6,"llega":-145.9},{"a":"10","texto":"Recámara de planta baja","yaw":7.7,"pitch":-45,"llega":-41.1},{"a":"16","texto":"Subir · Pasillo de la planta alta","yaw":-103.6,"pitch":-40.1,"llega":90.3}],"vista0":-161,"aviso":""},{"id":"05","nombre":"Cocina y comedor","planta":"baja","versiones":{"foto":{"src":"fotos/05.jpg","vaov":152.72727272727272}},"flechas":[{"a":"04","texto":"Vestíbulo","yaw":34.1,"pitch":-22.2,"llega":28.5},{"a":"06","texto":"Pasillo entre patios","yaw":-153.6,"pitch":-32.6,"llega":-152.6}],"vista0":-140.1,"aviso":""},{"id":"06","nombre":"Pasillo entre patios","planta":"baja","versiones":{"foto":{"src":"fotos/06.webp","vaov":152.72727272727272}},"flechas":[{"a":"05","texto":"Cocina y comedor","yaw":27.4,"pitch":-17.2,"llega":26.4},{"a":"07","texto":"Estancia","yaw":-146.7,"pitch":-18.1,"llega":-64.3}],"vista0":-149.1,"aviso":""},{"id":"07","nombre":"Estancia","planta":"baja","versiones":{"foto":{"src":"fotos/07.webp","vaov":152.72727272727272}},"flechas":[{"a":"06","texto":"Pasillo entre patios","yaw":115.7,"pitch":-18.1,"llega":33.3},{"a":"08","texto":"Jardín","yaw":-49.1,"pitch":-45,"llega":84.2}],"vista0":3.3,"aviso":""},{"id":"08","nombre":"Jardín","planta":"baja","versiones":{"foto":{"src":"fotos/08.webp","haov":360,"vaov":152.72727272727272,"minPitch":-62}},"flechas":[{"a":"07","texto":"Estancia","yaw":-95.8,"pitch":1.8,"llega":130.9},{"a":"09","texto":"Terraza pergolada","yaw":64.5,"pitch":-24.8,"llega":159.4}],"vista0":-94.9,"aviso":""},{"id":"09","nombre":"Terraza pergolada","planta":"baja","versiones":{"foto":{"src":"fotos/09.webp","haov":360,"vaov":152.72727272727272,"minPitch":-62}},"flechas":[{"a":"08","texto":"Jardín","yaw":-20.6,"pitch":-15.1,"llega":-115.5}],"vista0":0,"aviso":""},{"id":"10","nombre":"Recámara de planta baja","planta":"baja","versiones":{"foto":{"src":"fotos/10.jpg","vaov":152.72727272727272}},"flechas":[{"a":"04","texto":"Vestíbulo","yaw":138.9,"pitch":-45,"llega":-172.3},{"a":"21","texto":"Baño y vestidor de planta baja","yaw":-31.7,"pitch":-29.2,"llega":-26.4}],"vista0":-124.8,"aviso":""},{"id":"21","nombre":"Baño y vestidor de planta baja","planta":"baja","versiones":{"foto":{"src":"fotos/21.jpg","vaov":152.72727272727272}},"flechas":[{"a":"10","texto":"Recámara de planta baja","yaw":153.6,"pitch":-45,"llega":148.3}],"vista0":-104.6,"aviso":""},{"id":"11","nombre":"Recámara principal","planta":"alta","versiones":{"foto":{"src":"fotos/11.jpg","vaov":152.72727272727272}},"flechas":[{"a":"12","texto":"Pasillo a la recámara principal","yaw":99.6,"pitch":-22.6,"llega":159.4}],"vista0":-0.4,"aviso":""},{"id":"12","nombre":"Pasillo a la recámara principal","planta":"alta","versiones":{"foto":{"src":"fotos/12.jpg","vaov":152.72727272727272}},"flechas":[{"a":"11","texto":"Recámara principal","yaw":-20.6,"pitch":-22.6,"llega":-80.4},{"a":"13","texto":"Baño principal","yaw":142.2,"pitch":-26.2,"llega":-167.8},{"a":"16","texto":"Pasillo de la planta alta","yaw":149.4,"pitch":-14.2,"llega":-75}],"vista0":-30.6,"aviso":""},{"id":"13","nombre":"Baño principal","planta":"alta","versiones":{"foto":{"src":"fotos/13.jpg","vaov":152.72727272727272}},"flechas":[{"a":"12","texto":"Pasillo a la recámara principal","yaw":12.2,"pitch":-44,"llega":-37.8},{"a":"16","texto":"Pasillo de la planta alta","yaw":-2.1,"pitch":-44.3,"llega":-67.5}],"vista0":-116.7,"aviso":""},{"id":"14","nombre":"Recámara 2","planta":"alta","versiones":{"foto":{"src":"fotos/14.jpg","vaov":152.72727272727272}},"flechas":[{"a":"16","texto":"Pasillo de la planta alta","yaw":-133.2,"pitch":-31.4,"llega":-126.3},{"a":"15","texto":"Baño 2","yaw":-55.3,"pitch":-41.2,"llega":-32.8}],"vista0":38.1,"aviso":""},{"id":"15","nombre":"Baño 2","planta":"alta","versiones":{"foto":{"src":"fotos/15.jpg","vaov":152.72727272727272}},"flechas":[{"a":"14","texto":"Recámara 2","yaw":147.2,"pitch":-45,"llega":124.7}],"vista0":-9.5,"aviso":""},{"id":"16","nombre":"Pasillo de la planta alta","planta":"alta","versiones":{"foto":{"src":"fotos/16.jpg","vaov":152.72727272727272}},"flechas":[{"a":"04","texto":"Bajar · Vestíbulo","yaw":-89.7,"pitch":-35.8,"llega":76.4},{"a":"12","texto":"Pasillo a la recámara principal","yaw":105,"pitch":-14.2,"llega":-30.6},{"a":"13","texto":"Baño principal","yaw":112.5,"pitch":-27,"llega":177.9},{"a":"14","texto":"Recámara 2","yaw":53.7,"pitch":-31.4,"llega":46.8},{"a":"17","texto":"Entrada de la recámara 3","yaw":-75.8,"pitch":-24.1,"llega":-80.1}],"vista0":105,"aviso":""},{"id":"17","nombre":"Entrada de la recámara 3","planta":"alta","versiones":{"foto":{"src":"fotos/17.webp","vaov":152.72727272727272}},"flechas":[{"a":"16","texto":"Pasillo de la planta alta","yaw":99.9,"pitch":-24.1,"llega":104.2},{"a":"18","texto":"Baño 3","yaw":-135.6,"pitch":-45,"llega":-143.5},{"a":"19","texto":"Recámara 3","yaw":-90.5,"pitch":-22,"llega":80.6},{"a":"04","texto":"Bajar · Vestíbulo","yaw":120.4,"pitch":-45,"llega":76.4}],"vista0":-79.3,"aviso":""},{"id":"18","nombre":"Baño 3","planta":"alta","versiones":{"foto":{"src":"fotos/18.jpg","vaov":152.72727272727272}},"flechas":[{"a":"17","texto":"Entrada de la recámara 3","yaw":36.5,"pitch":-45,"llega":44.4}],"vista0":-145.7,"aviso":""},{"id":"19","nombre":"Recámara 3","planta":"alta","versiones":{"foto":{"src":"fotos/19.webp","haov":360,"vaov":152.72727272727272,"minPitch":-62}},"flechas":[{"a":"17","texto":"Entrada de la recámara 3","yaw":-99.4,"pitch":-22,"llega":89.5},{"a":"20","texto":"Terraza de la recámara 3","yaw":79.7,"pitch":-36.1,"llega":-31.1}],"vista0":1.8,"aviso":""},{"id":"20","nombre":"Terraza de la recámara 3","planta":"alta","versiones":{"foto":{"src":"fotos/20.webp","haov":360,"vaov":152.72727272727272,"minPitch":-62}},"flechas":[{"a":"19","texto":"Recámara 3","yaw":148.9,"pitch":-45,"llega":-100.3}],"vista0":-31.1,"aviso":""}]};
-let modo = 'foto';
-const prefijo = { foto: 'f' };
-const esc = (id, m) => prefijo[m] + id;
-const precargadas = new Map();
-  function precargar(ruta) {
-    if (!precargadas.has(ruta)) {
-      const carga = fetch(ruta).then(respuesta => {
-        if (!respuesta.ok) throw new Error('Foto no disponible');
-        return respuesta.blob();
-      }).then(blob => URL.createObjectURL(blob)).catch(() => ruta);
-      precargadas.set(ruta, carga);
-    }
-    return precargadas.get(ruta);
-  }
-const escenas = {};
-for (const m of ['foto']) for (const n of D.nodos) {
-  const v = n.versiones[m] || (m === 'antes' ? n.versiones.foto : null);
-  if (!v) continue;
-  const parcial = v.vaov < 179;
-  escenas[esc(n.id, m)] = {
-    title: '', type: 'equirectangular', panorama: v.src, yaw: n.vista0 || 0, pitch: 0, hfov: 100,
-    ...(parcial ? { haov: v.haov || 360, vaov: v.vaov, minPitch: v.minPitch ?? -v.vaov / 2, maxPitch: v.vaov / 2, avoidShowingBackground: true, backgroundColor: [0.06, 0.08, 0.09] } : {}),
-    hotSpots: n.flechas.map(f => ({ pitch: f.pitch, yaw: f.yaw, type: 'scene', sceneId: esc(f.a, m), targetYaw: f.llega, targetPitch: 0,
-      cssClass: 'flecha', createTooltipFunc: (el, t) => { const s = document.createElement('span'); s.textContent = t; el.appendChild(s); }, createTooltipArgs: f.texto })),
-  };
-}
-const solicitado = location.hash.slice(1);
-const inicio = D.nodos.some(n => n.id === solicitado) ? solicitado : D.nodos[0].id;
-const visor = pannellum.viewer('pano', { default: { firstScene: esc(inicio, modo), sceneFadeDuration: 0, autoLoad: true, showControls: true, compass: false }, scenes: escenas });
-const repinta = () => [80, 400, 1200].forEach(t => setTimeout(() => { try { visor.resize(); } catch (e) {} }, t));
-visor.on('load', () => {
-  const actual = visor.getConfig();
-  for (const flecha of actual.hotSpots) {
-    const destino = escenas[flecha.sceneId];
-    const ruta = destino.panorama;
-    if (ruta.startsWith('fotos/')) {
-      precargar(ruta).then(url => {
-        destino.panorama = url;
-        actual.scenes[flecha.sceneId].panorama = url;
-      });
-    }
-  }
-  repinta();
-}); const angulosExterior={'06':[118,-12,76],'07':[-104,-10,100],'08':[180,9,68],'09':[180,5,65]};
-if(new URLSearchParams(location.search).get('vista')==='exterior' && angulosExterior[inicio]){
-  let pendiente=true;
-  const enfocar=()=>{
-    if(!pendiente || visor.getScene()!=='f'+inicio || !visor.isLoaded())return;
-    pendiente=false;
-    const [yaw,pitch,fov]=angulosExterior[inicio];
-    visor.setHfov(fov,false);visor.setPitch(pitch,false);visor.setYaw(yaw,false);
-  };
-  visor.on('load',enfocar);enfocar();
-}
- visor.on('scenechange', repinta); window.addEventListener('focus', repinta);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) repinta(); });
-const lista = document.getElementById('lista');
-for (const n of D.nodos) lista.add(new Option(n.id + ' · ' + n.nombre + (n.planta === 'alta' ? ' (planta alta)' : ''), n.id));
-const actual = () => visor.getScene().slice(1);
-const botones = {};
-const pinta = () => { const n = D.nodos.find(x => x.id === actual());
-  modo = Object.keys(prefijo).find(m => prefijo[m] === visor.getScene()[0]);
-  for (const [m, id] of Object.entries(botones)) {
-    const boton = document.getElementById(id);
-    boton.disabled = m === 'antes' && !n.versiones.antes;
-    boton.setAttribute('aria-pressed', String(m === modo && !boton.disabled || m === 'foto' && modo === 'antes' && !n.versiones.antes));
-  }
-  document.getElementById('donde').textContent = n.id + ' · ' + n.nombre; lista.value = n.id;
-  document.getElementById('aviso').textContent = [D.aviso, n.aviso ? 'En este punto: ' + n.aviso : ''].filter(Boolean).join(' '); history.replaceState(null, '', '#' + n.id); };
-visor.on('scenechange', pinta); visor.on('load', pinta);
-lista.onchange = () => visor.loadScene(esc(lista.value, modo));
-const cambia = m => {
-  if (m === modo) return;
-  visor.loadScene(esc(actual(), m), visor.getPitch(), visor.getYaw(), visor.getHfov());
-};
-for (const [m, id] of Object.entries(botones)) {
-  document.getElementById(id).addEventListener('click', () => cambia(m));
-}
-</script>
+</body>
+</html>
