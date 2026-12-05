@@ -35,7 +35,7 @@ const recorrido = (() => {
   const conservarHash = true;
   const pedido = query.get('punto') || (conservarHash ? location.hash.slice(1) : '');
   const inicio = puntos.some(p => p.id === pedido) ? pedido : '01';
-  const archivo = punto => punto.src + '?v=20261205-1';
+  const archivo = punto => punto.src + '?v=20261205-2';
   const fotos = new Map();
   function precargar(ruta, priority = 'auto') {
     if (!fotos.has(ruta)) {
@@ -109,6 +109,9 @@ dialog { color: var(--tinta); background: var(--fondo); border: 1px solid var(--
 dialog::backdrop { background: #0e171bc2; }
 dialog h2 { margin: 0; font-size: 1.25rem; font-weight: 550; line-height: 1.35; }
 #espacios { margin: max(76px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) 0 auto; max-height: calc(100dvh - 92px); padding: 16px; }
+#espacios[open] { display: flex; flex-direction: column; overflow: hidden; }
+#espacios .fila { flex: none; }
+#lista-espacios { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 #espacios h3 { font-size: .8rem; margin: 20px 4px 6px; color: var(--acento); }
 .espacio { display: block; width: 100%; text-align: left; font: inherit; padding: 11px 8px; min-height: 44px; color: var(--tinta);
@@ -122,8 +125,25 @@ dialog h2 { margin: 0; font-size: 1.25rem; font-weight: 550; line-height: 1.35; 
 @media (max-width: 600px) {
   header { gap: 8px; padding: max(12px,env(safe-area-inset-top)) 12px 28px; }
   nav { gap: 4px; } .control { padding-inline: 9px; } .icono { width: 40px; padding: 0; }
-  #espacios { margin: 66px 12px 0 auto; max-height: calc(100dvh - 80px); }
 }
+@media (max-width: 760px), (pointer: coarse) {
+  #espacios { inset: auto 0 0; margin: 0; width: 100%; max-width: none; max-height: 55dvh;
+    padding: 8px max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+    border-radius: 14px 14px 0 0; }
+  #espacios::backdrop { background: #0e171b3d; }
+  #lista-espacios { scroll-padding-top: 30px; }
+  #espacios h3 { position: sticky; top: 0; z-index: 1; padding: 6px 4px 4px; margin: 0;
+    background: var(--fondo); }
+  .espacio { min-height: 40px; padding: 0 8px; line-height: 1.2; }
+  @media (orientation: portrait) and (prefers-reduced-motion: no-preference) {
+    #espacios[open] { animation: subir-espacios .18s ease-out; }
+  }
+  @media (orientation: landscape) {
+    #espacios { inset: 0 0 0 auto; width: min(380px,55vw); height: 100dvh; max-height: 100dvh;
+      padding-top: max(8px,env(safe-area-inset-top)); border-radius: 10px 0 0 10px; }
+  }
+}
+@keyframes subir-espacios { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @media (max-width: 480px),(max-height: 480px) { .salto { width: 42px; height: 42px; } .anillo { width: 30px; height: 30px; } }
 @media (prefers-reduced-motion: reduce) {
   .llega { animation: none; } #velo, .salto, .anillo { transition: none !important; }
@@ -4954,10 +4974,12 @@ return {
   const lista = el('espacios'), final = el('final'), girar = el('girar');
   const grupos = [...new Set(puntos.map(p => p.planta))];
   for (const planta of grupos) {
+    const seccion = document.createElement('section');
+    el('lista-espacios').append(seccion);
     if (grupos.length > 1) {
       const titulo = document.createElement('h3');
       titulo.textContent = planta;
-      el('lista-espacios').append(titulo);
+      seccion.append(titulo);
     }
     for (const p of puntos.filter(p => p.planta === planta)) {
       const btn = document.createElement('button');
@@ -4967,10 +4989,19 @@ return {
         lista.close();
         caminar(p.id, actual?.flechas.find(f => f.a === p.id));
       });
-      el('lista-espacios').append(btn);
+      seccion.append(btn);
     }
   }
-  el('abrir-espacios').onclick = () => { lista.showModal(); el('abrir-espacios').setAttribute('aria-expanded','true'); };
+  el('abrir-espacios').onclick = () => {
+    lista.showModal();
+    el('abrir-espacios').setAttribute('aria-expanded', 'true');
+    lista.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+  };
+  lista.addEventListener('click', e => {
+    if (e.target !== lista) return;
+    const r = lista.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX >= r.right || e.clientY < r.top || e.clientY >= r.bottom) lista.close();
+  });
   lista.onclose = () => el('abrir-espacios').setAttribute('aria-expanded','false');
   el('cerrar-espacios').onclick = () => lista.close();
   function mostrarFinal() {
@@ -4983,7 +5014,8 @@ return {
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     e.preventDefault();
-    if (final.open) { final.close(); pano.focus(); }
+    if (lista.open) lista.close();
+    else if (final.open) { final.close(); pano.focus(); }
     else mostrarFinal();
   }, true);
   function orientar() {
