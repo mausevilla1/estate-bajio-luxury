@@ -20,7 +20,6 @@
 ## Características y Amenidades Clave
 - Ubicación en el Club de Golf Malanquín.
 - Vistas a las montañas de Los Picachos.
-- Despacho privado / Biblioteca (Office / Library).
 - Patios interiores con luz y vegetación.
 - Techos altos de madera y acabados en piedra y cantera.
 - Estilo contemporáneo fusionado con detalles rústicos tradicionales.
@@ -30,4 +29,4 @@
 - Comunidad residencial cerrada con amenidades de club de golf.
 
 ## Narrativa / Descripción
-Casa contemporánea en el Club de Golf Malanquín que fusiona arquitectura moderna y elementos tradicionales de San Miguel. Espacios a doble altura con cantera y techos de vigas de madera, patio interior, despacho/biblioteca independiente y vistas abiertas a Los Picachos.
+Casa contemporánea en el Club de Golf Malanquín que fusiona arquitectura moderna y elementos tradicionales de San Miguel. Espacios a doble altura con cantera y techos de vigas de madera, patio interior y vistas abiertas a Los Picachos.

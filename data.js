@@ -275,7 +275,6 @@ const LUXURY_PROPERTIES = [
     // Ficha técnica: tomadas de info.md (características y amenidades clave).
     caracteristicas: [
       "Vistas a las montañas de Los Picachos",
-      "Despacho privado / biblioteca",
       "Patios interiores con luz y vegetación",
       "Techos altos de madera y acabados en piedra y cantera",
       "Estilo contemporáneo con detalles rústicos tradicionales",
