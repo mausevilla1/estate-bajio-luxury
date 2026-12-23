@@ -37,7 +37,7 @@ const recorrido = (() => {
   const conservarHash = false;
   const pedido = query.get('punto') || (conservarHash ? location.hash.slice(1) : '');
   const inicio = puntos.some(p => p.id === pedido) ? pedido : 'O01';
-  const archivo = (punto, version) => ((version && punto.variantes?.[version]) || punto.src) + '?v=20261222-3';
+  const archivo = (punto, version) => ((version && punto.variantes?.[version]) || punto.src) + '?v=20261222-4';
   const fotos = new Map();
   function precargar(ruta, priority = 'auto') {
     if (!fotos.has(ruta)) {
