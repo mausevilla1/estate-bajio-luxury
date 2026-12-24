@@ -268,13 +268,16 @@ window.libpannellum = (function(window, document, undefined) {
 
 'use strict';
 
+var lienzo; // PRAETORA: el que dejó libre el punto anterior
+
 /**
  * Creates a new panorama renderer.
  * @constructor
  * @param {HTMLElement} container - The container element for the renderer.
  */
 function Renderer(container) {
-    var canvas = document.createElement('canvas');
+    // PRAETORA: se usa el mismo lienzo, con su contexto WebGL, en todo el recorrido. Si el celular lo perdió, se hace otro.
+    var canvas = lienzo && !lienzo.getContext('experimental-webgl').isContextLost() ? lienzo : document.createElement('canvas');
     canvas.style.width = canvas.style.height = '100%';
     container.appendChild(canvas);
 
@@ -755,6 +758,12 @@ function Renderer(container) {
             throw {type: 'webgl error'};
         }
 
+        // PRAETORA: la foto ya está en la gráfica; se suelta la copia decodificada sin esperar al navegador.
+        if (imageType == 'equirectangular' && !dynamic) {
+            image.removeAttribute('src');
+            image = undefined;
+        }
+
         callback();
      };
 
@@ -773,11 +782,17 @@ function Renderer(container) {
             }
         }
         if (gl) {
-            // The spec says this is only supposed to simulate losing the WebGL
-            // context, but in practice it tends to actually free the memory.
-            var extension = gl.getExtension('WEBGL_lose_context');
-            if (extension)
-                extension.loseContext();
+            // PRAETORA: se borra lo de esta foto (dos texturas si el equipo no acepta su ancho) y el contexto se queda.
+            // Antes se perdía el contexto en cada punto y WebKit no soltaba su memoria.
+            if (program) {
+                gl.deleteTexture(program.texture);
+                gl.deleteTexture(program.texture2);
+                gl.deleteBuffer(texCoordBuffer);
+                gl.deleteShader(vs);
+                gl.deleteShader(fs);
+                gl.deleteProgram(program);
+            }
+            lienzo = canvas;
         }
     };
 
