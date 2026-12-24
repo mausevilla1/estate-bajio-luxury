@@ -3509,7 +3509,7 @@ body.ficha-en-info .ficha-barra-flecha { opacity: 0; }
 .ficha-barra-recorrido:hover { opacity: 0.85; }
 .ficha-barra-recorrido:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .ficha-barra-recorrido-corto { display: none; }
-@media (width < 1024px) {
+@media (max-width: 1023.98px) {
   .ficha-barra-recorrido-largo { display: none; }
   .ficha-barra-recorrido-corto { display: inline; }
   .ficha-barra:has(> .ficha-barra-recorrido) { column-gap: 10px; }
@@ -3519,6 +3519,19 @@ body.ficha-en-info .ficha-barra-flecha { opacity: 0; }
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
     justify-items: start;
+  }
+  /* La marca cede ancho antes de encimarse con «360°» (cel de 320 a 390 px). */
+  .ficha-barra:has(> .ficha-barra-recorrido) .ficha-barra-marca {
+    align-self: center;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+  .ficha-barra:has(> .ficha-barra-recorrido) .ficha-barra-marca img {
+    width: 100%;
+    max-width: 148px;
+    height: auto;
+    margin-top: 0;
   }
 }
 @media (max-width: 389px) {
@@ -3971,6 +3984,11 @@ body.ficha-en-info .ficha-barra-flecha { opacity: 0; }
 
 @media (min-width: 768px) and (max-width: 1199px) {
   #paso-que .entrada-detalle { min-height: 4.5em; }
+}
+/* En tableta «Comprar o vender» y «Desarrolladores» no caben a 30 px en su tercio. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  #paso-que .entrada-nombre { font-size: 24px; }
+  #paso-que .entrada-detalle { min-height: 7.5em; } /* cinco renglones, para que los tres nombres queden a la misma altura */
 }
 
 /* El paso 1 se oculta al elegir: #paso-que { display: flex } le ganaba a [hidden] y las ciudades quedaban abajo. */

@@ -975,9 +975,9 @@ function initHeaderScroll() {
     cont = document.getElementById('ficha-flujo');
     if (!cont) return;                       // no es propiedad.html
 
-    // La casa: la de ?id= o, en su página propia (<slug>.html), la de data-propiedad.
-    var clave = new URLSearchParams(window.location.search).get('id') ||
-      document.body.getAttribute('data-propiedad');
+    // La casa: en su página propia (<slug>.html), la de data-propiedad; en propiedad.html, la de ?id=.
+    var clave = document.body.getAttribute('data-propiedad') ||
+      new URLSearchParams(window.location.search).get('id');
     var p = null;
     if (typeof LUXURY_PROPERTIES !== 'undefined') {
       p = LUXURY_PROPERTIES.find(function (x) { return x.id === clave || x.slug === clave; });
@@ -1013,7 +1013,7 @@ function initHeaderScroll() {
       consultar.target = '_blank';
       consultar.rel = 'noopener';
       consultar.textContent = 'Consultar';
-      consultar.setAttribute('aria-label', cons.texto + ' por WhatsApp');
+      consultar.setAttribute('aria-label', (/^Consultar/.test(cons.texto) ? '' : 'Consultar: ') + cons.texto + ' por WhatsApp');
       var urlRecorrido = urlRecorrido3D(p);
       if (urlRecorrido) {
         var recorrido = document.createElement('a');
@@ -1264,7 +1264,7 @@ function initHeaderScroll() {
 
     // 1 · Las fotos: un carril a todo lo ancho, con su contador.
     var zonaFotos = nuevo('div', 'ficha-cel-fotos');
-    var carril = nuevo('div', 'ficha-cel-carril', { 'aria-label': 'Fotos de la casa' });
+    var carril = nuevo('div', 'ficha-cel-carril', { 'aria-label': 'Fotos de la casa', role: 'region', tabindex: '0' });
     var cuenta = nuevo('div', 'ficha-cel-cuenta', { 'aria-hidden': 'true' });
     fotos.forEach(function (f) { carril.appendChild(f); });
     zonaFotos.appendChild(carril);
