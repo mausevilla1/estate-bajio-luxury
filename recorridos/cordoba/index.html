@@ -38,14 +38,30 @@ const recorrido = (() => {
   const inicio = puntos.some(p => p.id === pedido) ? pedido : 'B01';
   const archivo = (punto, version) => ((version && punto.variantes?.[version]) || punto.src) + '?v=20261223-1';
   const fotos = new Map();
+  // Una red lenta puede tardar lo que necesite; si pasan 20 s sin recibir nada, se corta para poder reintentar.
+  const SIN_DATOS = 20000;
+  async function bajar(ruta, priority) {
+    const corte = new AbortController();
+    let reloj;
+    const sigue = () => { clearTimeout(reloj); reloj = setTimeout(() => corte.abort(), SIN_DATOS); };
+    sigue();
+    try {
+      const r = await fetch(ruta, { priority, signal: corte.signal });
+      const tipo = r.headers.get('content-type') || '';
+      if (!r.ok || !tipo.startsWith('image/')) throw new Error('Foto no disponible'); // Una red con portal de acceso contesta 200 con una página.
+      const partes = [], lector = r.body.getReader();
+      for (;;) {
+        const { done, value } = await lector.read();
+        if (done) break;
+        partes.push(value);
+        sigue();
+      }
+      return URL.createObjectURL(new Blob(partes, { type: tipo }));
+    } finally { clearTimeout(reloj); }
+  }
+  // Entrega la dirección local de la foto, o null si no llegó. Lo que falla no se guarda: el siguiente intento la vuelve a pedir.
   function precargar(ruta, priority = 'auto') {
-    if (!fotos.has(ruta)) {
-      const carga = fetch(ruta, { priority }).then(r => {
-        if (!r.ok) throw new Error('Foto no disponible');
-        return r.blob();
-      }).then(blob => URL.createObjectURL(blob)).catch(() => { fotos.delete(ruta); return ruta; });
-      fotos.set(ruta, carga);
-    }
+    if (!fotos.has(ruta)) fotos.set(ruta, bajar(ruta, priority).catch(() => { fotos.delete(ruta); return null; }));
     return fotos.get(ruta);
   }
   precargar(archivo(puntos.find(p => p.id === inicio)), 'high');
@@ -74,8 +90,8 @@ button { cursor: pointer; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
 #recorrido, #panorama, #velo { position: absolute; inset: 0; }
-#panorama { background: var(--fondo); touch-action: none; }
-#panorama .pnlm-load-box, #panorama .pnlm-about-msg, #panorama .pnlm-panorama-info { display: none !important; }
+#panorama { background: var(--fondo); touch-action: none; overflow: clip; }
+#panorama .pnlm-load-box, #panorama .pnlm-error-msg, #panorama .pnlm-about-msg, #panorama .pnlm-panorama-info { display: none !important; }
 #velo { z-index: 2; background: var(--fondo); opacity: 0; pointer-events: none; transition: opacity .32s ease-out; }
 body[data-fase="avance"] #velo { opacity: 1; transition: opacity .32s ease-in .26s; }
 body[data-fase="carga"] #velo { opacity: 1; transition: none; }
@@ -106,6 +122,8 @@ nav { display: flex; align-items: center; gap: 6px; flex-shrink: 0; pointer-even
 .nota { position: absolute; bottom: max(14px,env(safe-area-inset-bottom)); left: max(18px,env(safe-area-inset-left)); z-index: 3;
   margin: 0; font-size: .72rem; color: #fff; text-shadow: 0 1px 3px #000,0 0 6px #000; pointer-events: none; }
 #carga, #error { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 3; margin: 0; text-align: center; }
+#error { width: max-content; max-width: calc(100% - 32px); padding: 16px 18px; border: 1px solid var(--borde); border-radius: 10px; background: #10191de8; }
+#error .accion { margin-top: 12px; cursor: pointer; }
 dialog { color: var(--tinta); background: var(--fondo); border: 1px solid var(--borde); border-radius: 10px;
   width: min(380px,calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 24px; box-shadow: 0 16px 60px #0005; }
 dialog::backdrop { background: #0e171bc2; }
@@ -176,7 +194,7 @@ body[data-versiones] header > nav { grid-area: nav; }
   <div id="panorama" aria-label="Vista panorámica" tabindex="0"></div>
   <div id="velo" aria-hidden="true"></div>
   <p id="carga" role="status" hidden>Cargando…</p>
-  <p id="error" role="alert" hidden></p>
+  <div id="error" role="alert" hidden></div>
   <header>
     <div><a class="marca" href="/">PRAETORA</a><h1 id="punto" aria-live="polite"></h1></div>
     <div class="versiones" id="versiones" role="group" aria-label="Versión del espacio" hidden>
@@ -4842,6 +4860,7 @@ return {
   const vertical = matchMedia('(pointer: coarse) and (orientation: portrait)');
   const cuerpo = document.body;
   let visor, actual, ocupado = false, aceptoVertical = false;
+  let viva = false, ultimaReposicion = -Infinity; // «viva»: hay una escena pintada en el visor.
   let aviso, gesto, marcado;
   // Versiones de una escena: «Vacía» es la foto de siempre; «Amueblada» y «Noche» solo si la escena las trae.
   // «elegida» es lo que pidió la persona; «mostrada», lo que se ve (cae a Amueblada o a Vacía si la escena no la tiene).
@@ -4879,6 +4898,10 @@ return {
     aro.className = 'anillo';
     aro.setAttribute('aria-hidden', 'true');
     div.append(aro);
+    // Con el teclado, la vista gira hacia la flecha enfocada; sin esto el foco queda fuera de cuadro.
+    div.addEventListener('focus', () => {
+      if (!ocupado && viva && div.matches(':focus-visible')) visor.lookAt(salto.pitch, salto.yaw, undefined, quieto.matches ? false : 300);
+    });
     div.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
@@ -4929,12 +4952,43 @@ return {
   }, true);
   pano.addEventListener('contextmenu', e => e.preventDefault());
 
+  // El navegador puede soltar la memoria gráfica (por ejemplo, al volver de otra app): se pinta otra vez la misma vista.
+  pano.addEventListener('webglcontextlost', () => {
+    if (ocupado || !viva || !actual || cuerpo.dataset.fase !== 'lista') return;
+    const p = actual, angulo = [visor.getYaw(), visor.getPitch(), visor.getHfov()], seguido = performance.now() - ultimaReposicion < 3000;
+    ultimaReposicion = performance.now();
+    if (seguido) { viva = false; avisarFalla(p.id); return; }
+    ocupado = true;
+    el('abrir-espacios').disabled = true;
+    cargar(p, angulo, false, mostrada, true).catch(() => avisarFalla(p.id)).finally(() => {
+      ocupado = false;
+      el('abrir-espacios').disabled = false;
+    });
+  }, true);
+
+  // Si la foto no llegó, la escena anterior sigue a la vista y se puede reintentar sin recargar la página.
+  function avisarFalla(id, salto, vista) {
+    clearTimeout(aviso);
+    el('carga').hidden = true;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'accion'; btn.textContent = 'Reintentar';
+    btn.addEventListener('click', () => { el('error').hidden = true; caminar(id, salto); });
+    el('error').replaceChildren('No se pudo cargar este espacio.', btn);
+    el('error').hidden = false;
+    if (!viva) { fase('error'); return; }
+    if (vista) visor.lookAt(...vista, false);
+    cuerpo.dataset.escenaLista = actual.id;
+    fase('lista');
+  }
+
   async function cargar(p, angulo, conPaso, version = versionPara(p), cambio = false) {
     fase(cambio ? 'cambio' : 'carga');
     delete cuerpo.dataset.escenaLista;
     el('error').hidden = true;
     aviso = setTimeout(() => { el('carga').hidden = false; }, 700);
     const ruta = await precargar(archivo(p, version));
+    if (!ruta) throw new Error('Foto no disponible');
+    viva = false;
     if (visor) visor.destroy();
     const [yaw, pitch, campo] = angulo;
     const apertura = conPaso && !quieto.matches;
@@ -4948,7 +5002,8 @@ return {
         createTooltipFunc: anillo, createTooltipArgs: f }))
     });
     pano.__visor = visor;
-    await new Promise((ok, fallo) => { visor.on('load', ok); visor.on('error', fallo); });
+    await new Promise((ok, fallo) => { visor.on('load', ok); visor.on('error', fallo); setTimeout(fallo, 30000); });
+    viva = true;
     // El límite vertical del panorama puede reducir el campo normal en un celular.
     const normal = visor.getHfov();
     if (apertura) visor.setHfov(normal * .86, false);
@@ -4982,8 +5037,10 @@ return {
     const p = porId.get(id);
     if (!p || ocupado || (p === actual && cuerpo.dataset.fase === 'lista')) return;
     ocupado = true;
+    const foco = document.activeElement;
     el('abrir-espacios').disabled = true;
     const conPaso = !!actual && cuerpo.dataset.fase === 'lista';
+    const antes = viva && [visor.getPitch(), visor.getYaw(), visor.getHfov()];
     try {
       if (conPaso && !quieto.matches) {
         visor.stopMovement();
@@ -4997,14 +5054,15 @@ return {
       const vista = !actual && vistas[new URLSearchParams(location.search).get('vista')]?.[id];
       await cargar(p, vista || [salto?.llega ?? p.yaw, 0, p.campo], conPaso);
     } catch {
-      clearTimeout(aviso);
-      el('carga').hidden = true;
-      el('error').textContent = 'No se pudo cargar este espacio.';
-      el('error').hidden = false;
-      fase('error');
+      avisarFalla(id, salto, antes);
     } finally {
       ocupado = false;
       el('abrir-espacios').disabled = false;
+      // Al cambiar de escena se quita la flecha que tenía el foco: se devuelve para no empezar desde arriba.
+      if (foco && foco !== cuerpo && document.activeElement === cuerpo) {
+        if (foco.isConnected) foco.focus({ preventScroll: true });
+        if (document.activeElement === cuerpo) pano.focus({ preventScroll: true });
+      }
     }
   }
 
