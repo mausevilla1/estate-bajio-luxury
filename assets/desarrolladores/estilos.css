@@ -89,7 +89,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .enlace-claro { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 600; font-size: 15px; text-decoration: none; border-bottom: 1px solid var(--b60); }
 .enlace-claro:hover { border-color: var(--blanco); }
 .ir { display: flex; align-items: stretch; flex: 0 1 330px; min-width: 0; border: 1px solid var(--b28); background: rgba(21,54,61,.35); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-.ir select { appearance: none; -webkit-appearance: none; flex: 1; min-width: 0; background: transparent; border: 0; color: var(--blanco); min-height: 48px; padding: 0 16px; font-size: 15px; cursor: pointer; }
+.ir select { appearance: none; -webkit-appearance: none; flex: 1; min-width: 0; background: transparent; border: 0; color: var(--blanco); min-height: 48px; padding: 0 16px; font-size: 16px; cursor: pointer; }
 .ir select option, .ir select optgroup { color: var(--azul); background: var(--blanco); }
 .ir button { width: 48px; flex: none; border: 0; border-left: 1px solid var(--b28); background: transparent; color: var(--blanco); cursor: pointer; display: grid; place-items: center; }
 .ir button:hover { background: var(--b14); }
@@ -479,6 +479,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .portada-velo { background: linear-gradient(0deg, rgba(21,54,61,.95) 0%, rgba(21,54,61,.78) 40%, rgba(21,54,61,.4) 72%, rgba(21,54,61,.55) 100%); }
   .portada-texto { max-width: 640px; padding-right: var(--lado); padding-bottom: 92px; }
   .portada h1 { font-size: clamp(42px, 11.4vw, 72px); max-width: none; margin-bottom: 22px; }
+}
+/* En cel la torre usa el alto que deja el texto, para no quedar detrás de él. */
+@media (max-width: 720px) {
+  .portada-torre { height: clamp(18svh, calc(100svh - var(--cab) - 408px), 48svh); }
 }
 @media (max-width: 720px) {
   :root { --cab: 60px; --barra: 76px; }
