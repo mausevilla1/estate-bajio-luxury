@@ -4,7 +4,7 @@ import { basename, extname, join, resolve } from 'node:path';
 const root = resolve(process.argv[2] ?? process.cwd());
 const out = join(root, '.praetora-public');
 const rootFiles = [
-  'app.js','apple-touch-icon.png','casa-cordoba.html','casa-granada.html',
+  '404.html','robots.txt','sitemap.xml','app.js','apple-touch-icon.png','casa-cordoba.html','casa-granada.html',
   'casa-julieta.html','casa-olivos.html','catalogo.html','cursor.svg','data.js',
   'desarrolladores.html','favicon.ico','favicon.svg','filtro-panel.js',
   'hero-1024.webp','hero-1600.webp','hero-2560.webp','hero-frente-1024.webp',

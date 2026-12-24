@@ -9,35 +9,59 @@
 <script>
 const recorrido = (() => {
   const puntos = [
-    {"id": "B03", "nombre": "Vestíbulo", "etiqueta": "Ir al vestíbulo", "planta": "Planta baja", "src": "fotos/B03.webp", "yaw": 140, "campo": 96, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 70, "norte": 310, "flechas": [{"a": "B05", "yaw": 147, "pitch": -39}, {"a": "B07", "yaw": 120, "pitch": -42}]},
-    {"id": "B05", "nombre": "Recámara 1", "etiqueta": "Ir a la recámara 1", "planta": "Planta baja", "src": "fotos/B05.webp", "yaw": 0, "campo": 96, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 70, "norte": 270, "flechas": [{"a": "B06", "yaw": 92.86297, "pitch": -20}, {"a": "B03", "yaw": 57.05097, "pitch": -20}]},
-    {"id": "B06", "nombre": "Baño y vestidor 1", "etiqueta": "Ir al baño y vestidor 1", "planta": "Planta baja", "src": "fotos/B06.webp", "yaw": 0, "campo": 96, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 70, "norte": 90, "flechas": [{"a": "B05", "yaw": 92.86297, "pitch": -20}]},
-    {"id": "B07", "nombre": "Pasillo, lado sur, frente a la escalera", "etiqueta": "Ir al pasillo, lado sur, frente a la escalera", "planta": "Planta baja", "src": "fotos/B07.webp", "yaw": -8, "campo": 96, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 70, "norte": 275, "flechas": [{"a": "B10", "yaw": 85.0, "pitch": -20}, {"a": "B03", "yaw": -91, "pitch": -33}, {"a": "S01", "yaw": -8, "pitch": -40}]},
-    {"id": "B08", "nombre": "Cocina", "etiqueta": "Ir a la cocina", "planta": "Planta baja", "src": "fotos/B08.webp", "yaw": 0, "campo": 96, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 70, "norte": 262, "flechas": [{"a": "B09", "yaw": 63.5616, "pitch": -20}, {"a": "B10", "yaw": 137.97071, "pitch": -20}, {"a": "B12", "yaw": 126.70583, "pitch": -20}]},
-    {"id": "B09", "nombre": "Estancia y comedor", "etiqueta": "Ir a la estancia y comedor", "planta": "Planta baja", "src": "fotos/B09.webp", "variantes": {"amueblada": "fotos/B09-amueblada.webp", "noche": "fotos/B09-noche.webp"}, "yaw": 0, "campo": 96, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 70, "norte": 6, "flechas": [{"a": "B08", "yaw": 139.5616, "pitch": -20}, {"a": "B10", "yaw": 85.09089, "pitch": -20}]},
-    {"id": "B10", "nombre": "Pasillo, lado norte, frente a la recámara principal", "etiqueta": "Ir al pasillo, lado norte, frente a la recámara principal", "planta": "Planta baja", "src": "fotos/B10.webp", "yaw": 0, "campo": 96, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 70, "norte": 270, "flechas": [{"a": "B08", "yaw": -50.02929, "pitch": -20}, {"a": "B09", "yaw": 1.09089, "pitch": -20}, {"a": "B07", "yaw": -90.0, "pitch": -20}]},
-    {"id": "B12", "nombre": "Recámara principal", "etiqueta": "Ir a la recámara principal", "planta": "Planta baja", "src": "fotos/B12.webp", "yaw": 0, "campo": 96, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 70, "norte": 270, "flechas": [{"a": "B08", "yaw": -61.29417, "pitch": -20}, {"a": "B13", "yaw": -97.43107, "pitch": -20}]},
-    {"id": "B13", "nombre": "Baño y vestidor principal", "etiqueta": "Ir al baño y vestidor principal", "planta": "Planta baja", "src": "fotos/B13.webp", "yaw": 0, "campo": 96, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 70, "norte": 352, "flechas": [{"a": "B12", "yaw": 0.56893, "pitch": -20}]},
-    {"id": "S01", "nombre": "Sala de TV y estudio", "etiqueta": "Ir a la sala de TV y estudio", "planta": "Sótano", "src": "fotos/S01.webp", "yaw": 0, "campo": 96, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 70, "norte": 16, "flechas": [{"a": "S02", "yaw": 74.0, "pitch": -20}, {"a": "B07", "yaw": -151, "pitch": -23}]},
-    {"id": "S02", "nombre": "Pasillo, lado sur, frente al jardín interior", "etiqueta": "Ir al pasillo, lado sur, frente al jardín interior", "planta": "Sótano", "src": "fotos/S02.webp", "yaw": 0, "campo": 96, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 70, "norte": 1, "flechas": [{"a": "S01", "yaw": -91.0, "pitch": -20}, {"a": "S03", "yaw": -1.0, "pitch": -20}]},
-    {"id": "S03", "nombre": "Pasillo, lado norte, frente a la recámara 2", "etiqueta": "Ir al pasillo, lado norte, frente a la recámara 2", "planta": "Sótano", "src": "fotos/S03.webp", "yaw": -79, "campo": 96, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 70, "norte": 275, "flechas": [{"a": "S02", "yaw": -95.0, "pitch": -20}, {"a": "S05", "yaw": 81, "pitch": -51}]},
-    {"id": "S05", "nombre": "Recámara 2", "etiqueta": "Ir a la recámara 2", "planta": "Sótano", "src": "fotos/S05.webp", "yaw": 0, "campo": 96, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 70, "norte": 270, "flechas": [{"a": "S06", "yaw": -97.43107, "pitch": -20}, {"a": "S03", "yaw": -63, "pitch": -31}]},
-    {"id": "S06", "nombre": "Baño y vestidor 2", "etiqueta": "Ir al baño y vestidor 2", "planta": "Sótano", "src": "fotos/S06.webp", "yaw": 30, "campo": 96, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 70, "norte": 60, "flechas": [{"a": "S05", "yaw": -67.43107, "pitch": -20}]}
+    {"id": "B01", "nombre": "Entrada desde la calle", "etiqueta": "Ir a la entrada desde la calle", "planta": "Planta baja", "src": "fotos/B01.webp", "yaw": -110.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "B02", "yaw": -98.5, "pitch": -33.4, "llega": 130}]},
+    {"id": "B02", "nombre": "Patio de entrada", "etiqueta": "Ir al patio de entrada", "planta": "Planta baja", "src": "fotos/B02.webp", "yaw": 130.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "B01", "yaw": -62.5, "pitch": -33.4, "llega": 81.5}, {"a": "B03", "yaw": 127.3, "pitch": -37.5, "llega": 124.4}]},
+    {"id": "B03", "nombre": "Recibidor", "etiqueta": "Ir al recibidor", "planta": "Planta baja", "src": "fotos/B03.webp", "yaw": 85.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "B02", "yaw": -131.6, "pitch": -39.6, "llega": -40}, {"a": "B04", "yaw": -37.0, "pitch": -45.0, "llega": -30}, {"a": "B05", "yaw": 155.3, "pitch": -45.0, "llega": -131.1}, {"a": "B07", "yaw": 99.2, "pitch": -32.4, "llega": 94.2}]},
+    {"id": "B04", "nombre": "Medio baño", "etiqueta": "Ir al medio baño", "planta": "Planta baja", "src": "fotos/B04.webp", "yaw": -20.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "B03", "yaw": 88.6, "pitch": -45.0, "llega": 95}]},
+    {"id": "B05", "nombre": "Recámara", "etiqueta": "Ir a la recámara", "planta": "Planta baja", "src": "fotos/B05.webp", "variantes": {"amueblada": "fotos/B05-amueblada.webp"}, "yaw": -180.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "B03", "yaw": 48.9, "pitch": -23.7, "llega": 90}, {"a": "B06", "yaw": 92.9, "pitch": -20.8, "llega": 110}]},
+    {"id": "B06", "nombre": "Vestidor de la recámara", "etiqueta": "Ir al vestidor de la recámara", "planta": "Planta baja", "src": "fotos/B06.webp", "yaw": 110.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "B05", "yaw": -135.1, "pitch": -20.8, "llega": -87.1}]},
+    {"id": "B07", "nombre": "Pasillo y escalera", "etiqueta": "Ir al pasillo y escalera", "planta": "Planta baja", "src": "fotos/B07.webp", "yaw": -25.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "B03", "yaw": -85.8, "pitch": -45.0, "llega": -108.8}, {"a": "B10", "yaw": 85.0, "pitch": -20.0, "llega": 10.0}, {"a": "S01", "yaw": -8, "pitch": -45.0, "llega": 68}]},
+    {"id": "B08", "nombre": "Cocina", "etiqueta": "Ir a la cocina", "planta": "Planta baja", "src": "fotos/B08.webp", "variantes": {"amueblada": "fotos/B08-amueblada.webp"}, "yaw": -75.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "B10", "yaw": 138.0, "pitch": -20.0, "llega": 66.0}, {"a": "B09", "yaw": 63.6, "pitch": -20.0, "llega": -84.4}]},
+    {"id": "B09", "nombre": "Sala", "etiqueta": "Ir a la sala", "planta": "Planta baja", "src": "fotos/B09.webp", "variantes": {"amueblada": "fotos/B09-amueblada.webp"}, "yaw": -60.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "B08", "yaw": 139.6, "pitch": -20.0, "llega": -116.4}, {"a": "B10", "yaw": 85.1, "pitch": -20.0, "llega": -98.9}, {"a": "B11", "yaw": -64.2, "pitch": -20.0, "llega": 89.0}]},
+    {"id": "B10", "nombre": "Estancia, junto a la recámara", "etiqueta": "Ir a la estancia, junto a la recámara", "planta": "Planta baja", "src": "fotos/B10.webp", "variantes": {"amueblada": "fotos/B10-amueblada.webp"}, "yaw": 5.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "B07", "yaw": -90.0, "pitch": -20.0, "llega": -95.0}, {"a": "B08", "yaw": -50.0, "pitch": -20.0, "llega": -42.0}, {"a": "B09", "yaw": 1.1, "pitch": -20.0, "llega": -94.9}, {"a": "B12", "yaw": 97.2, "pitch": -30.6, "llega": 120.2}]},
+    {"id": "B11", "nombre": "Descanso de la escalera al jardín", "etiqueta": "Ir al descanso de la escalera al jardín", "planta": "Planta baja", "src": "fotos/B11.webp", "yaw": 110.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "B09", "yaw": -91.0, "pitch": -45.0, "llega": 115.8}, {"a": "S08", "yaw": 100, "pitch": -45.0, "llega": 122}]},
+    {"id": "B12", "nombre": "Recámara principal", "etiqueta": "Ir a la recámara principal", "planta": "Planta baja", "src": "fotos/B12.webp", "variantes": {"amueblada": "fotos/B12-amueblada.webp"}, "yaw": -180.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "B10", "yaw": -59.8, "pitch": -28.2, "llega": -66.8}, {"a": "B13", "yaw": -97.4, "pitch": -20.0, "llega": 46.1}]},
+    {"id": "B13", "nombre": "Baño principal", "etiqueta": "Ir al baño principal", "planta": "Planta baja", "src": "fotos/B13.webp", "yaw": 55.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "B12", "yaw": -133.9, "pitch": -20.0, "llega": 82.6}]},
+    {"id": "S01", "nombre": "Estancia familiar", "etiqueta": "Ir a la estancia familiar", "planta": "Sótano", "src": "fotos/S01.webp", "variantes": {"amueblada": "fotos/S01-amueblada.webp"}, "yaw": 72.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "B07", "yaw": -160, "pitch": -22.0, "llega": 92}, {"a": "S02", "yaw": 74.0, "pitch": -20.0, "llega": 17.0}, {"a": "S04", "yaw": -27.7, "pitch": -32.7, "llega": 9.2}]},
+    {"id": "S02", "nombre": "Estancia familiar, frente al patio", "etiqueta": "Ir a la estancia familiar, frente al patio", "planta": "Sótano", "src": "fotos/S02.webp", "variantes": {"amueblada": "fotos/S02-amueblada.webp"}, "yaw": -80.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "S01", "yaw": -91.0, "pitch": -20.0, "llega": -106.0}, {"a": "S07", "yaw": 166.0, "pitch": -30.3, "llega": -20}, {"a": "S03", "yaw": -1.0, "pitch": -20.0, "llega": 50}]},
+    {"id": "S03", "nombre": "Fondo del pasillo de abajo", "etiqueta": "Ir al fondo del pasillo de abajo", "planta": "Sótano", "src": "fotos/S03.webp", "yaw": -20.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "S02", "yaw": -95.0, "pitch": -20.0, "llega": -101.0}, {"a": "S05", "yaw": 97.6, "pitch": -45.0, "llega": 118.3}]},
+    {"id": "S04", "nombre": "Terraza techada", "etiqueta": "Ir a la terraza techada", "planta": "Sótano", "src": "fotos/S04.webp", "variantes": {"amueblada": "fotos/S04-amueblada.webp"}, "yaw": -30.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "S01", "yaw": -170.8, "pitch": -31.4, "llega": 80.3}, {"a": "S08", "yaw": 19.6, "pitch": -14.0, "llega": 143.1}]},
+    {"id": "S05", "nombre": "Recámara de abajo", "etiqueta": "Ir a la recámara de abajo", "planta": "Sótano", "src": "fotos/S05.webp", "variantes": {"amueblada": "fotos/S05-amueblada.webp"}, "yaw": -180.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "S03", "yaw": -61.7, "pitch": -26.7, "llega": -82.4}, {"a": "S06", "yaw": -97.4, "pitch": -20.0, "llega": -127.4}]},
+    {"id": "S06", "nombre": "Baño de la recámara de abajo", "etiqueta": "Ir al baño de la recámara de abajo", "planta": "Sótano", "src": "fotos/S06.webp", "yaw": -100.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "S05", "yaw": 52.6, "pitch": -20.0, "llega": 82.6}]},
+    {"id": "S07", "nombre": "Baño del pasillo", "etiqueta": "Ir al baño del pasillo", "planta": "Sótano", "src": "fotos/S07.webp", "yaw": 10.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "S02", "yaw": 104.1, "pitch": -45.0, "llega": -82.0}]},
+    {"id": "S08", "nombre": "Jardín", "etiqueta": "Ir al jardín", "planta": "Sótano", "src": "fotos/S08.webp", "yaw": -100.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "S04", "yaw": -96.9, "pitch": -20.0, "llega": -84.4}, {"a": "B11", "yaw": -66, "pitch": -13.0, "llega": -160}, {"a": "S09", "yaw": 110.8, "pitch": -20.0, "llega": 125.3}]},
+    {"id": "S09", "nombre": "Pérgola", "etiqueta": "Ir a la pérgola", "planta": "Sótano", "src": "fotos/S09.webp", "yaw": -65.0, "campo": 100, "haov": 360, "vaov": 152.72727272727272, "maxPitch": 76.36363636363636, "norte": 0, "flechas": [{"a": "S08", "yaw": -54.7, "pitch": -16.6, "llega": -73.2}]}
   ];
   const query = new URLSearchParams(location.search);
   const conservarHash = false;
   const pedido = query.get('punto') || (conservarHash ? location.hash.slice(1) : '');
-  const inicio = puntos.some(p => p.id === pedido) ? pedido : 'B09';
-  const archivo = (punto, version) => ((version && punto.variantes?.[version]) || punto.src) + '?v=20261205-2';
+  const inicio = puntos.some(p => p.id === pedido) ? pedido : 'B01';
+  const archivo = (punto, version) => ((version && punto.variantes?.[version]) || punto.src) + '?v=20261223-1';
   const fotos = new Map();
+  // Una red lenta puede tardar lo que necesite; si pasan 20 s sin recibir nada, se corta para poder reintentar.
+  const SIN_DATOS = 20000;
+  async function bajar(ruta, priority) {
+    const corte = new AbortController();
+    let reloj;
+    const sigue = () => { clearTimeout(reloj); reloj = setTimeout(() => corte.abort(), SIN_DATOS); };
+    sigue();
+    try {
+      const r = await fetch(ruta, { priority, signal: corte.signal });
+      const tipo = r.headers.get('content-type') || '';
+      if (!r.ok || !tipo.startsWith('image/')) throw new Error('Foto no disponible'); // Una red con portal de acceso contesta 200 con una página.
+      const partes = [], lector = r.body.getReader();
+      for (;;) {
+        const { done, value } = await lector.read();
+        if (done) break;
+        partes.push(value);
+        sigue();
+      }
+      return URL.createObjectURL(new Blob(partes, { type: tipo }));
+    } finally { clearTimeout(reloj); }
+  }
+  // Entrega la dirección local de la foto, o null si no llegó. Lo que falla no se guarda: el siguiente intento la vuelve a pedir.
   function precargar(ruta, priority = 'auto') {
-    if (!fotos.has(ruta)) {
-      const carga = fetch(ruta, { priority }).then(r => {
-        if (!r.ok) throw new Error('Foto no disponible');
-        return r.blob();
-      }).then(blob => URL.createObjectURL(blob)).catch(() => { fotos.delete(ruta); return ruta; });
-      fotos.set(ruta, carga);
-    }
+    if (!fotos.has(ruta)) fotos.set(ruta, bajar(ruta, priority).catch(() => { fotos.delete(ruta); return null; }));
     return fotos.get(ruta);
   }
   precargar(archivo(puntos.find(p => p.id === inicio)), 'high');
@@ -66,8 +90,8 @@ button { cursor: pointer; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
 #recorrido, #panorama, #velo { position: absolute; inset: 0; }
-#panorama { background: var(--fondo); touch-action: none; }
-#panorama .pnlm-load-box, #panorama .pnlm-about-msg, #panorama .pnlm-panorama-info { display: none !important; }
+#panorama { background: var(--fondo); touch-action: none; overflow: clip; }
+#panorama .pnlm-load-box, #panorama .pnlm-error-msg, #panorama .pnlm-about-msg, #panorama .pnlm-panorama-info { display: none !important; }
 #velo { z-index: 2; background: var(--fondo); opacity: 0; pointer-events: none; transition: opacity .32s ease-out; }
 body[data-fase="avance"] #velo { opacity: 1; transition: opacity .32s ease-in .26s; }
 body[data-fase="carga"] #velo { opacity: 1; transition: none; }
@@ -98,6 +122,8 @@ nav { display: flex; align-items: center; gap: 6px; flex-shrink: 0; pointer-even
 .nota { position: absolute; bottom: max(14px,env(safe-area-inset-bottom)); left: max(18px,env(safe-area-inset-left)); z-index: 3;
   margin: 0; font-size: .72rem; color: #fff; text-shadow: 0 1px 3px #000,0 0 6px #000; pointer-events: none; }
 #carga, #error { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 3; margin: 0; text-align: center; }
+#error { width: max-content; max-width: calc(100% - 32px); padding: 16px 18px; border: 1px solid var(--borde); border-radius: 10px; background: #10191de8; }
+#error .accion { margin-top: 12px; cursor: pointer; }
 dialog { color: var(--tinta); background: var(--fondo); border: 1px solid var(--borde); border-radius: 10px;
   width: min(380px,calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 24px; box-shadow: 0 16px 60px #0005; }
 dialog::backdrop { background: #0e171bc2; }
@@ -168,7 +194,7 @@ body[data-versiones] header > nav { grid-area: nav; }
   <div id="panorama" aria-label="Vista panorámica" tabindex="0"></div>
   <div id="velo" aria-hidden="true"></div>
   <p id="carga" role="status" hidden>Cargando…</p>
-  <p id="error" role="alert" hidden></p>
+  <div id="error" role="alert" hidden></div>
   <header>
     <div><a class="marca" href="/">PRAETORA</a><h1 id="punto" aria-live="polite"></h1></div>
     <div class="versiones" id="versiones" role="group" aria-label="Versión del espacio" hidden>
@@ -241,13 +267,16 @@ window.libpannellum = (function(window, document, undefined) {
 
 'use strict';
 
+var lienzo; // PRAETORA: el que dejó libre el punto anterior
+
 /**
  * Creates a new panorama renderer.
  * @constructor
  * @param {HTMLElement} container - The container element for the renderer.
  */
 function Renderer(container) {
-    var canvas = document.createElement('canvas');
+    // PRAETORA: se usa el mismo lienzo, con su contexto WebGL, en todo el recorrido. Si el celular lo perdió, se hace otro.
+    var canvas = lienzo && !lienzo.getContext('experimental-webgl').isContextLost() ? lienzo : document.createElement('canvas');
     canvas.style.width = canvas.style.height = '100%';
     container.appendChild(canvas);
 
@@ -728,6 +757,12 @@ function Renderer(container) {
             throw {type: 'webgl error'};
         }
 
+        // PRAETORA: la foto ya está en la gráfica; se suelta la copia decodificada sin esperar al navegador.
+        if (imageType == 'equirectangular' && !dynamic) {
+            image.removeAttribute('src');
+            image = undefined;
+        }
+
         callback();
      };
 
@@ -746,11 +781,17 @@ function Renderer(container) {
             }
         }
         if (gl) {
-            // The spec says this is only supposed to simulate losing the WebGL
-            // context, but in practice it tends to actually free the memory.
-            var extension = gl.getExtension('WEBGL_lose_context');
-            if (extension)
-                extension.loseContext();
+            // PRAETORA: se borra lo de esta foto (dos texturas si el equipo no acepta su ancho) y el contexto se queda.
+            // Antes se perdía el contexto en cada punto y WebKit no soltaba su memoria.
+            if (program) {
+                gl.deleteTexture(program.texture);
+                gl.deleteTexture(program.texture2);
+                gl.deleteBuffer(texCoordBuffer);
+                gl.deleteShader(vs);
+                gl.deleteShader(fs);
+                gl.deleteProgram(program);
+            }
+            lienzo = canvas;
         }
     };
 
@@ -4834,7 +4875,9 @@ return {
   const vertical = matchMedia('(pointer: coarse) and (orientation: portrait)');
   const cuerpo = document.body;
   let visor, actual, ocupado = false, aceptoVertical = false;
-  let aviso, gesto, marcado;
+  let viva = false, ultimaReposicion = -Infinity; // «viva»: hay una escena pintada en el visor.
+  let perdida = false; // El visor de ahora perdió la memoria gráfica y falta repintarlo.
+  let aviso, cierre, gesto, marcado;
   // Versiones de una escena: «Vacía» es la foto de siempre; «Amueblada» y «Noche» solo si la escena las trae.
   // «elegida» es lo que pidió la persona; «mostrada», lo que se ve (cae a Amueblada o a Vacía si la escena no la tiene).
   const rotulos = {
@@ -4871,6 +4914,12 @@ return {
     aro.className = 'anillo';
     aro.setAttribute('aria-hidden', 'true');
     div.append(aro);
+    // Con el teclado, la vista gira hacia la flecha enfocada; sin esto el foco queda fuera de cuadro.
+    div.addEventListener('focus', () => {
+      let conTeclado = false;
+      try { conTeclado = div.matches(':focus-visible'); } catch {} // iOS 15.0–15.3 no conoce «:focus-visible».
+      if (!ocupado && viva && conTeclado) visor.lookAt(salto.pitch, salto.yaw, undefined, quieto.matches ? false : 300);
+    });
     div.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
@@ -4921,13 +4970,51 @@ return {
   }, true);
   pano.addEventListener('contextmenu', e => e.preventDefault());
 
+  // El navegador puede soltar la memoria gráfica (por ejemplo, al volver de otra app): se pinta otra vez la misma vista.
+  pano.addEventListener('webglcontextlost', () => { perdida = true; reponer(); }, true);
+  // Si la pérdida llega a media caminata o cambio de versión, se atiende al terminar.
+  function reponer() {
+    if (!perdida || ocupado || !viva || !actual || cuerpo.dataset.fase !== 'lista') return;
+    perdida = false;
+    const p = actual, angulo = [visor.getYaw(), visor.getPitch(), visor.getHfov()], seguido = performance.now() - ultimaReposicion < 3000;
+    ultimaReposicion = performance.now();
+    if (seguido) { viva = false; avisarFalla(p.id); return; }
+    ocupado = true;
+    el('abrir-espacios').disabled = true;
+    cargar(p, angulo, false, mostrada, true).catch(() => avisarFalla(p.id)).finally(() => {
+      ocupado = false;
+      el('abrir-espacios').disabled = false;
+      reponer();
+    });
+  }
+
+  // Si la foto no llegó, la escena anterior sigue a la vista y se puede reintentar sin recargar la página.
+  function avisarFalla(id, salto, vista) {
+    clearTimeout(aviso);
+    clearTimeout(cierre);
+    el('carga').hidden = true;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'accion'; btn.textContent = 'Reintentar';
+    btn.addEventListener('click', () => { el('error').hidden = true; caminar(id, salto); });
+    el('error').replaceChildren('No se pudo cargar este espacio.', btn);
+    el('error').hidden = false;
+    if (!viva) { fase('error'); return; }
+    if (vista) visor.lookAt(...vista, false);
+    cuerpo.dataset.escenaLista = actual.id;
+    fase('lista');
+  }
+
   async function cargar(p, angulo, conPaso, version = versionPara(p), cambio = false) {
     fase(cambio ? 'cambio' : 'carga');
     delete cuerpo.dataset.escenaLista;
+    clearTimeout(cierre);
     el('error').hidden = true;
     aviso = setTimeout(() => { el('carga').hidden = false; }, 700);
     const ruta = await precargar(archivo(p, version));
+    if (!ruta) throw new Error('Foto no disponible');
+    viva = false;
     if (visor) visor.destroy();
+    perdida = false;
     const [yaw, pitch, campo] = angulo;
     const apertura = conPaso && !quieto.matches;
     visor = pannellum.viewer('panorama', {
@@ -4940,7 +5027,8 @@ return {
         createTooltipFunc: anillo, createTooltipArgs: f }))
     });
     pano.__visor = visor;
-    await new Promise((ok, fallo) => { visor.on('load', ok); visor.on('error', fallo); });
+    await new Promise((ok, fallo) => { visor.on('load', ok); visor.on('error', fallo); setTimeout(fallo, 30000); });
+    viva = true;
     // El límite vertical del panorama puede reducir el campo normal en un celular.
     const normal = visor.getHfov();
     if (apertura) visor.setHfov(normal * .86, false);
@@ -4974,8 +5062,10 @@ return {
     const p = porId.get(id);
     if (!p || ocupado || (p === actual && cuerpo.dataset.fase === 'lista')) return;
     ocupado = true;
+    const foco = document.activeElement;
     el('abrir-espacios').disabled = true;
     const conPaso = !!actual && cuerpo.dataset.fase === 'lista';
+    const antes = viva && [visor.getPitch(), visor.getYaw(), visor.getHfov()];
     try {
       if (conPaso && !quieto.matches) {
         visor.stopMovement();
@@ -4989,14 +5079,16 @@ return {
       const vista = !actual && vistas[new URLSearchParams(location.search).get('vista')]?.[id];
       await cargar(p, vista || [salto?.llega ?? p.yaw, 0, p.campo], conPaso);
     } catch {
-      clearTimeout(aviso);
-      el('carga').hidden = true;
-      el('error').textContent = 'No se pudo cargar este espacio.';
-      el('error').hidden = false;
-      fase('error');
+      avisarFalla(id, salto, antes);
     } finally {
       ocupado = false;
       el('abrir-espacios').disabled = false;
+      // Al cambiar de escena se quita la flecha que tenía el foco: se devuelve para no empezar desde arriba.
+      if (foco && foco !== cuerpo && document.activeElement === cuerpo) {
+        if (foco.isConnected) foco.focus({ preventScroll: true });
+        if (document.activeElement === cuerpo) pano.focus({ preventScroll: true });
+      }
+      reponer();
     }
   }
 
@@ -5052,7 +5144,7 @@ return {
     let fija = null, angulo = null;
     try {
       // Mientras baja la otra versión, la de ahora sigue a la vista y se puede mover.
-      await precargar(archivo(p, v));
+      if (!await precargar(archivo(p, v))) throw new Error('Foto no disponible');
       clearTimeout(espera);
       visor.stopMovement();
       angulo = [visor.getYaw(), visor.getPitch(), visor.getHfov()];
@@ -5063,21 +5155,23 @@ return {
       clearTimeout(espera);
       clearTimeout(aviso);
       elegida = eleccionPrevia;
-      let repuesta = false;
-      try {
+      let repuesta = viva; // Si la foto no llegó, la escena de antes sigue pintada: no hay que rehacerla.
+      if (viva) { cuerpo.dataset.escenaLista = p.id; fase('lista'); }
+      else try {
         if (!angulo) angulo = [visor.getYaw(), visor.getPitch(), visor.getHfov()];
         await cargar(p, angulo, false, previa, true);
         repuesta = true;
       } catch { clearTimeout(aviso); }
       fija?.remove();
+      if (!repuesta) { avisarFalla(p.id); return; }
       el('carga').hidden = true;
       el('error').textContent = 'No se pudo cargar esta versión.';
       el('error').hidden = false;
-      if (repuesta) setTimeout(() => { el('error').hidden = true; }, 4000);
-      else fase('error');
+      cierre = setTimeout(() => { el('error').hidden = true; }, 4000);
     } finally {
       ocupado = false;
       el('abrir-espacios').disabled = false;
+      reponer();
     }
   }
   cajaVersiones.addEventListener('click', e => {
