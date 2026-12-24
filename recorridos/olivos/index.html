@@ -4862,7 +4862,8 @@ return {
   const cuerpo = document.body;
   let visor, actual, ocupado = false, aceptoVertical = false;
   let viva = false, ultimaReposicion = -Infinity; // «viva»: hay una escena pintada en el visor.
-  let aviso, gesto, marcado;
+  let perdida = false; // El visor de ahora perdió la memoria gráfica y falta repintarlo.
+  let aviso, cierre, gesto, marcado;
   // Versiones de una escena: «Vacía» es la foto de siempre; «Amueblada» y «Noche» solo si la escena las trae.
   // «elegida» es lo que pidió la persona; «mostrada», lo que se ve (cae a Amueblada o a Vacía si la escena no la tiene).
   const rotulos = {
@@ -4901,7 +4902,9 @@ return {
     div.append(aro);
     // Con el teclado, la vista gira hacia la flecha enfocada; sin esto el foco queda fuera de cuadro.
     div.addEventListener('focus', () => {
-      if (!ocupado && viva && div.matches(':focus-visible')) visor.lookAt(salto.pitch, salto.yaw, undefined, quieto.matches ? false : 300);
+      let conTeclado = false;
+      try { conTeclado = div.matches(':focus-visible'); } catch {} // iOS 15.0–15.3 no conoce «:focus-visible».
+      if (!ocupado && viva && conTeclado) visor.lookAt(salto.pitch, salto.yaw, undefined, quieto.matches ? false : 300);
     });
     div.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -4954,8 +4957,11 @@ return {
   pano.addEventListener('contextmenu', e => e.preventDefault());
 
   // El navegador puede soltar la memoria gráfica (por ejemplo, al volver de otra app): se pinta otra vez la misma vista.
-  pano.addEventListener('webglcontextlost', () => {
-    if (ocupado || !viva || !actual || cuerpo.dataset.fase !== 'lista') return;
+  pano.addEventListener('webglcontextlost', () => { perdida = true; reponer(); }, true);
+  // Si la pérdida llega a media caminata o cambio de versión, se atiende al terminar.
+  function reponer() {
+    if (!perdida || ocupado || !viva || !actual || cuerpo.dataset.fase !== 'lista') return;
+    perdida = false;
     const p = actual, angulo = [visor.getYaw(), visor.getPitch(), visor.getHfov()], seguido = performance.now() - ultimaReposicion < 3000;
     ultimaReposicion = performance.now();
     if (seguido) { viva = false; avisarFalla(p.id); return; }
@@ -4964,12 +4970,14 @@ return {
     cargar(p, angulo, false, mostrada, true).catch(() => avisarFalla(p.id)).finally(() => {
       ocupado = false;
       el('abrir-espacios').disabled = false;
+      reponer();
     });
-  }, true);
+  }
 
   // Si la foto no llegó, la escena anterior sigue a la vista y se puede reintentar sin recargar la página.
   function avisarFalla(id, salto, vista) {
     clearTimeout(aviso);
+    clearTimeout(cierre);
     el('carga').hidden = true;
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'accion'; btn.textContent = 'Reintentar';
@@ -4985,12 +4993,14 @@ return {
   async function cargar(p, angulo, conPaso, version = versionPara(p), cambio = false) {
     fase(cambio ? 'cambio' : 'carga');
     delete cuerpo.dataset.escenaLista;
+    clearTimeout(cierre);
     el('error').hidden = true;
     aviso = setTimeout(() => { el('carga').hidden = false; }, 700);
     const ruta = await precargar(archivo(p, version));
     if (!ruta) throw new Error('Foto no disponible');
     viva = false;
     if (visor) visor.destroy();
+    perdida = false;
     const [yaw, pitch, campo] = angulo;
     const apertura = conPaso && !quieto.matches;
     visor = pannellum.viewer('panorama', {
@@ -5064,6 +5074,7 @@ return {
         if (foco.isConnected) foco.focus({ preventScroll: true });
         if (document.activeElement === cuerpo) pano.focus({ preventScroll: true });
       }
+      reponer();
     }
   }
 
@@ -5119,7 +5130,7 @@ return {
     let fija = null, angulo = null;
     try {
       // Mientras baja la otra versión, la de ahora sigue a la vista y se puede mover.
-      await precargar(archivo(p, v));
+      if (!await precargar(archivo(p, v))) throw new Error('Foto no disponible');
       clearTimeout(espera);
       visor.stopMovement();
       angulo = [visor.getYaw(), visor.getPitch(), visor.getHfov()];
@@ -5130,21 +5141,23 @@ return {
       clearTimeout(espera);
       clearTimeout(aviso);
       elegida = eleccionPrevia;
-      let repuesta = false;
-      try {
+      let repuesta = viva; // Si la foto no llegó, la escena de antes sigue pintada: no hay que rehacerla.
+      if (viva) { cuerpo.dataset.escenaLista = p.id; fase('lista'); }
+      else try {
         if (!angulo) angulo = [visor.getYaw(), visor.getPitch(), visor.getHfov()];
         await cargar(p, angulo, false, previa, true);
         repuesta = true;
       } catch { clearTimeout(aviso); }
       fija?.remove();
+      if (!repuesta) { avisarFalla(p.id); return; }
       el('carga').hidden = true;
       el('error').textContent = 'No se pudo cargar esta versión.';
       el('error').hidden = false;
-      if (repuesta) setTimeout(() => { el('error').hidden = true; }, 4000);
-      else fase('error');
+      cierre = setTimeout(() => { el('error').hidden = true; }, 4000);
     } finally {
       ocupado = false;
       el('abrir-espacios').disabled = false;
+      reponer();
     }
   }
   cajaVersiones.addEventListener('click', e => {
