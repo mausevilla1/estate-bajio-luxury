@@ -102,6 +102,12 @@ body[data-fase="avance"] .salto, body[data-fase="carga"] .salto { opacity: 0; po
 .salto:hover .anillo, .salto:focus-visible .anillo, .salto.cerca .anillo { transform: scale(1.18) scaleY(.62); background: var(--acento); }
 .salto:focus-visible { outline: none; }
 .salto:focus-visible .anillo { outline: 2px solid var(--tinta); outline-offset: 3px; }
+.lateral { position: absolute; right: max(8px,env(safe-area-inset-right)); z-index: 3; width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
+  border: 0; background: transparent; color: var(--tinta); }
+.lateral[data-lado="izquierda"] { right: auto; left: max(8px,env(safe-area-inset-left)); transform: scaleX(-1); }
+.lateral svg { box-sizing: border-box; width: 34px; height: 34px; padding: 7px; border: 1.5px solid var(--tinta); border-radius: 50%; background: #10191d99;
+  box-shadow: 0 2px 10px #10191d88; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: background .25s, color .25s; }
+.lateral:hover svg { background: var(--acento); color: var(--fondo); }
 header { position: absolute; inset: 0 0 auto; z-index: 3; pointer-events: none; display: flex; align-items: flex-start;
   justify-content: space-between; gap: 16px; padding: max(22px,env(safe-area-inset-top)) max(28px,env(safe-area-inset-right)) 36px max(28px,env(safe-area-inset-left));
   background: linear-gradient(to bottom,#0d171bdd,transparent); }
@@ -126,13 +132,36 @@ dialog { color: var(--tinta); background: var(--fondo); border: 1px solid var(--
   width: min(380px,calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 24px; box-shadow: 0 16px 60px #0005; }
 dialog::backdrop { background: #0e171bc2; }
 dialog h2 { margin: 0; font-size: 1.25rem; font-weight: 550; line-height: 1.35; }
-#espacios { margin: max(76px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) 0 auto; max-height: calc(100dvh - 92px); padding: 16px; }
+#espacios { --alto: 100vh; margin: max(76px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) 0 auto; width: max-content; max-width: calc(100% - 44px);
+  max-height: calc(var(--alto) - 92px); padding: 16px; }
+@supports (height: 1dvh) { #espacios { --alto: 100dvh; } }
 #espacios[open] { display: flex; flex-direction: column; overflow: hidden; }
 #espacios .fila { flex: none; }
-#lista-espacios { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+/* «--u» es lo que mide en pantalla una unidad del plano: la mayor con la que caben todas las plantas y la lista. */
+.mapa { display: flex; gap: 24px; min-height: 0; margin-top: 8px; }
+#planos { --u: min((var(--alto) - 206px) / var(--largo),(100vw - 420px) / var(--ancho) / var(--plantas)); --vuelta: 0deg;
+  flex: none; display: flex; align-items: flex-start; gap: 24px; user-select: none; -webkit-user-select: none; }
+.plano { margin: 0; }
+.plano figcaption { margin: 4px 0 8px; font-size: .8rem; font-weight: 700; color: var(--acento); }
+.hoja { position: relative; width: calc(var(--u) * var(--ancho)); height: calc(var(--u) * var(--largo)); cursor: pointer; }
+.hoja img { position: absolute; inset: 0; width: 100%; height: 100%; filter: invert(1); }
+.plantas { display: none; margin: 0 auto; border: 1px solid var(--borde); border-radius: 6px; }
+.plantas button { min-height: 38px; padding: 0 12px; border: 0; border-radius: 5px; background: transparent; font-size: .85rem; font-weight: 600; }
+.plantas button[aria-pressed="true"] { background: var(--tinta); color: #15363d; }
+.numero { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid; border-radius: 50%; font-size: .69rem; font-weight: 700; line-height: 1; }
+.lugar,.cono { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); transform: translate(-50%,-50%); pointer-events: none; }
+.lugar { z-index: 1; background: var(--fondo); }
+.lugar.cerca, .espacio.cerca .numero { background: var(--tinta); border-color: var(--tinta); color: var(--fondo); }
+.lugar.cerca { z-index: 3; }
+.lugar.cerca::after { content: attr(data-nombre); position: absolute; left: calc(100% + 7px); padding: 6px 9px; border-radius: 5px; background: var(--tinta); font-size: .8rem; white-space: nowrap; }
+.lugar.aqui, .espacio[aria-current] .numero { background: var(--acento); border-color: var(--acento); color: var(--fondo); }
+.cono { width: 100px; height: 100px; background: conic-gradient(from calc(var(--mira) + var(--vuelta) - var(--campo) / 2),var(--acento) var(--campo),transparent 0);
+  -webkit-mask: radial-gradient(#000c 11px,transparent 49px); mask: radial-gradient(#000c 11px,transparent 49px); }
+#lista-espacios { flex: 1 1 290px; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+#lista-espacios section:first-child h3 { margin-top: 4px; }
 .fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 #espacios h3 { font-size: .8rem; margin: 20px 4px 6px; color: var(--acento); }
-.espacio { display: block; width: 100%; text-align: left; font: inherit; padding: 11px 8px; min-height: 44px; color: var(--tinta);
+.espacio { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; padding: 8px 6px; min-height: 44px; color: var(--tinta);
   background: transparent; border: 1px solid transparent; border-bottom-color: var(--borde); }
 .espacio[aria-current] { color: var(--acento); font-weight: 650; }
 .acciones { display: grid; gap: 10px; }
@@ -144,22 +173,35 @@ dialog h2 { margin: 0; font-size: 1.25rem; font-weight: 550; line-height: 1.35; 
   header { gap: 8px; padding: max(12px,env(safe-area-inset-top)) 12px 28px; }
   nav { gap: 4px; } .control { padding-inline: 9px; } .icono { width: 40px; padding: 0; }
 }
-@media (max-width: 760px), (pointer: coarse) {
-  #espacios { inset: auto 0 0; margin: 0; width: 100%; max-width: none; max-height: 55dvh;
-    padding: 8px max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
-    border-radius: 14px 14px 0 0; }
+/* Pantallas bajas: los planos, acostados y uno sobre otro, con el fondo del terreno a la derecha. */
+@media (max-height: 800px) and (orientation: landscape) {
+  #planos { --u: min((var(--alto) - 260px) / var(--ancho) / var(--plantas),(100vw - 420px) / var(--largo)); --vuelta: 90deg; flex-direction: column; align-items: flex-end; gap: 16px; }
+  .hoja { width: calc(var(--u) * var(--largo)); height: calc(var(--u) * var(--ancho)); }
+  .lugar, .cono { left: calc(100% - var(--y) * 1%); top: calc(var(--x) * 1%); }
+}
+/* En el celular, una planta a la vez: parado, en una hoja que sube; acostado, a toda la pantalla. */
+@media (max-width: 760px), (max-height: 480px) and (orientation: landscape) {
+  .plantas { display: flex; }
+  .plano figcaption, #espacios .otra, #espacios .planta h3 { display: none; }
+  .mapa { flex: 1; gap: 14px; }
   #espacios::backdrop { background: #0e171b3d; }
   #lista-espacios { scroll-padding-top: 30px; }
   #espacios h3 { position: sticky; top: 0; z-index: 1; padding: 6px 4px 4px; margin: 0;
     background: var(--fondo); }
-  .espacio { min-height: 40px; padding: 0 8px; line-height: 1.2; }
-  @media (orientation: portrait) and (prefers-reduced-motion: no-preference) {
-    #espacios[open] { animation: subir-espacios .18s ease-out; }
-  }
-  @media (orientation: landscape) {
-    #espacios { inset: 0 0 0 auto; width: min(380px,55vw); height: 100dvh; max-height: 100dvh;
-      padding-top: max(8px,env(safe-area-inset-top)); border-radius: 10px 0 0 10px; }
-  }
+  .espacio { min-height: 40px; padding: 4px; gap: 9px; line-height: 1.2; font-size: .95rem; }
+}
+@media (max-width: 760px) {
+  #espacios { inset: auto 0 0; margin: 0; width: 100%; max-width: none; height: calc(var(--alto) * .92); max-height: none;
+    padding: 8px 14px max(8px,env(safe-area-inset-bottom)); border-radius: 14px 14px 0 0; }
+  #planos { --u: min((var(--alto) * .92 - 80px - env(safe-area-inset-bottom)) / var(--largo),48vw / var(--ancho)); }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #espacios { inset: 0; margin: 0; width: 100%; max-width: none; height: var(--alto); max-height: none; border: 0; border-radius: 0;
+    padding: 8px max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); }
+  #planos { --u: min((var(--alto) - 90px) / var(--ancho),(100vw - 270px - env(safe-area-inset-left) - env(safe-area-inset-right)) / var(--largo)); justify-content: center; }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  #espacios[open] { animation: subir-espacios .18s ease-out; }
 }
 @keyframes subir-espacios { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @media (max-width: 480px),(max-height: 480px) { .salto { width: 42px; height: 42px; } .anillo { width: 30px; height: 30px; } }
@@ -210,16 +252,21 @@ body[data-versiones] header > nav { grid-area: nav; }
       </button>
     </nav>
   </header>
+  <button type="button" class="lateral" id="lateral" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
   <p class="rotulo" id="rotulo" aria-live="polite" hidden></p>
   <p class="nota">Imagen ilustrativa</p>
 </main>
 <dialog id="espacios" aria-labelledby="nombre-lista">
   <div class="fila"><h2 id="nombre-lista">Espacios</h2>
+    <div class="plantas" id="plantas" role="group" aria-label="Planta"></div>
     <button type="button" class="control icono" id="cerrar-espacios" aria-label="Cerrar espacios">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
     </button>
   </div>
-  <div id="lista-espacios"></div>
+  <div class="mapa">
+    <div id="planos" aria-hidden="true"></div>
+    <div id="lista-espacios"></div>
+  </div>
 </dialog>
 <dialog id="girar" aria-labelledby="aviso-girar">
   <h2 id="aviso-girar">Gira tu celular para recorrer la casa en 360°</h2>
@@ -2193,8 +2240,7 @@ function onImageLoad() {
         container.addEventListener('webkitfullscreenchange', onFullScreenChange, false);
         container.addEventListener('msfullscreenchange', onFullScreenChange, false);
         container.addEventListener('fullscreenchange', onFullScreenChange, false);
-        window.addEventListener('resize', onDocumentResize, false);
-        window.addEventListener('orientationchange', onDocumentResize, false);
+        window.addEventListener('resize', onDocumentResize, false); // PRAETORA: sin «orientationchange»; en iPhone llega antes, con la pantalla a medio cambiar
         if (!config.disableKeyboardCtrl) {
             container.addEventListener('keydown', onDocumentKeyPress, false);
             container.addEventListener('keyup', onDocumentKeyUp, false);
@@ -2436,7 +2482,7 @@ function onDocumentMouseDown(event) {
  */
 function onDocumentDoubleClick(event) {
     if (config.minHfov === config.hfov) {
-        _this.setHfov(origHfov, 1000);
+        _this.setHfov(config.hfovNormal || origHfov, 1000); // PRAETORA: la normal cambia al girar el celular
     } else {
         var coords = mouseEventToCoords(event);
         _this.lookAt(coords[0], coords[1], config.minHfov, 1000);
@@ -4843,7 +4889,6 @@ this.destroy = function() {
         container.removeEventListener('msfullscreenchange', onFullScreenChange, false);
         container.removeEventListener('fullscreenchange', onFullScreenChange, false);
         window.removeEventListener('resize', onDocumentResize, false);
-        window.removeEventListener('orientationchange', onDocumentResize, false);
         container.removeEventListener('keydown', onDocumentKeyPress, false);
         container.removeEventListener('keyup', onDocumentKeyUp, false);
         container.removeEventListener('blur', clearKeys, false);
@@ -4889,6 +4934,28 @@ return {
   const tiene = (p, v) => v === 'vacia' || !!(rotulos[v] && p.variantes?.[v]);
   const versionPara = p => tiene(p, elegida) ? elegida : tiene(p, 'amueblada') ? 'amueblada' : 'vacia';
   const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
+  // Vista normal: la de un lente de 24 mm (el «1x» del celular), medido por la diagonal de la pantalla. Con más ángulo, como el
+  // «0.5», las orillas se estiran y los cuartos parecen de otra medida. Se puede alejar un poco (19 mm) y acercar al doble.
+  const LENTE = 24, LEJOS = 19, CERCA = 48;
+  const medio = () => { const w = pano.clientWidth || 1, h = pano.clientHeight || 1; return 21.63 * w / Math.hypot(w, h); };
+  const campoDe = (lente, m = medio()) => Math.atan(m / lente) * 360 / Math.PI;
+  const lenteDe = (campo, m = medio()) => m / Math.tan(campo * Math.PI / 360);
+  // La cámara va a nivel, con los muros derechos. En una pantalla baja eso deja fuera los muebles: si los hay, se baja la mirada lo justo, hasta 6 grados.
+  const mirada = version => version === 'vacia' ? 0 : -limitar(26 - Math.atan(medio() / LENTE * pano.clientHeight / pano.clientWidth) * 180 / Math.PI, 0, 6);
+  let medida = medio(), llegada = [0, 0]; // «llegada»: hacia dónde quedó la vista (de lado y de alto) al entrar a la escena.
+  const estorbo = { fin: -99, pie: 46 }; // El rótulo de abajo: hasta dónde llega y a qué altura pasan por encima las flechas.
+
+  // Hacia dónde se abre cada espacio. Los grados de los datos se escogieron con la vista ancha; con la normal, algunos daban a un muro.
+  // «desde>hasta» es llegar caminando. Un número sirve para todas las versiones; [vacía, con muebles] si cambia; null, lo que digan los datos.
+  const miras = {
+    '04': [-160,140], '03>04': -97, '22>04': 90, '10>04': -160, '05': [-58,null], '07': 26, '08>07': 118, '10': [0,null], '04>10': -18,
+    '11': [-72,null], '12>13': -122, '16>13': -122, '14': [72,null], '16>14': [72,null], '15>14': [88,108], '14>15': -12, '14>16': -84,
+    '19': [72,null], '20': 128
+  };
+  function mira(p, desde) {
+    const m = miras[desde ? desde + '>' + p.id : p.id];
+    return Array.isArray(m) ? m[versionPara(p) === 'vacia' ? 0 : 1] : m;
+  }
   const fase = nombre => { cuerpo.dataset.fase = nombre; };
 
   function animar(ms, pintar) {
@@ -4919,7 +4986,7 @@ return {
     div.addEventListener('focus', () => {
       let conTeclado = false;
       try { conTeclado = div.matches(':focus-visible'); } catch {} // iOS 15.0–15.3 no conoce «:focus-visible».
-      if (!ocupado && viva && conTeclado) visor.lookAt(salto.pitch, salto.yaw, undefined, quieto.matches ? false : 300);
+      if (!ocupado && viva && conTeclado) visor.lookAt(undefined, salto.yaw, undefined, quieto.matches ? false : 300);
     });
     div.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -4929,6 +4996,72 @@ return {
     });
     // Los lectores de pantalla pueden activar el botón sin producir eventos de puntero.
     div.addEventListener('click', e => { if (e.detail === 0) caminar(salto.a, salto); });
+  }
+
+  // Con la vista normal casi todo el piso cercano queda abajo de la pantalla. Una flecha que no cabe se dibuja en la orilla,
+  // en su misma dirección, y vuelve a su lugar en el piso al mirar hacia abajo.
+  const pieEn = x => 46 + limitar((estorbo.fin + 60 - x) / 40, 0, 1) * (estorbo.pie - 46); // A cuántos píxeles de abajo va, según la x.
+  function enPiso(f) {
+    const rad = Math.PI / 180, giro = (f.yaw - visor.getYaw()) * rad, lado = Math.cos(giro);
+    if (lado <= 0) return f.pitch;
+    const ancho = pano.clientWidth / 2, foco = ancho / Math.tan(visor.getHfov() * rad / 2), cabeza = visor.getPitch() * rad;
+    const baja = pie => Math.atan((pano.clientHeight / 2 - pie) / foco);
+    const x = ancho + foco * Math.tan(giro) * Math.cos(cabeza - baja(46)) / Math.cos(baja(46));
+    return Math.max(f.pitch, Math.atan(lado * Math.tan(cabeza - baja(pieEn(x)))) / rad);
+  }
+
+  // Si la vista se detiene sin ninguna flecha en pantalla, una seña en la orilla dice hacia qué lado está la más próxima.
+  const lateral = el('lateral');
+  let hacia = null;
+  function apuntar() {
+    lateral.hidden = true;
+    if (cuerpo.dataset.fase !== 'lista' || !viva) return;
+    const ancho = pano.clientWidth, x = pano.getBoundingClientRect().left, desvio = f => ((f.yaw - visor.getYaw() + 540) % 360) - 180;
+    for (const div of pano.querySelectorAll('.salto')) {
+      const r = div.getBoundingClientRect(), centro = (r.left + r.right) / 2 - x;
+      if (getComputedStyle(div).visibility === 'visible' && centro > 14 && centro < ancho - 14) return;
+    }
+    hacia = actual.flechas.reduce((a, b) => Math.abs(desvio(b)) < Math.abs(desvio(a)) ? b : a);
+    const derecha = desvio(hacia) > 0;
+    lateral.dataset.lado = derecha ? 'derecha' : 'izquierda';
+    lateral.setAttribute('aria-label', 'Girar a la ' + lateral.dataset.lado);
+    lateral.style.bottom = pieEn(derecha ? ancho - 30 : 30) - 22 + 'px';
+    lateral.hidden = false;
+  }
+  lateral.addEventListener('click', () => {
+    if (ocupado || !viva || !hacia) return;
+    lateral.hidden = true;
+    visor.lookAt(undefined, hacia.yaw, undefined, quieto.matches ? false : 600);
+  });
+  pano.addEventListener('pointerdown', () => { lateral.hidden = true; }, true);
+
+  // Al poner los muebles, si nadie ha movido ni acercado la vista desde que llegó, se gira hacia ellos: con la vista normal pueden quedar fuera de cuadro.
+  function haciaLosMuebles(p) {
+    if (ocupado || !viva || actual !== p || gesto) return;
+    const meta = mira(p) ?? p.yaw, grados = (a, b) => Math.abs((a - b + 540) % 360 - 180), giro = grados(meta, llegada[0]);
+    if (grados(visor.getYaw(), llegada[0]) > 2 || Math.abs(visor.getPitch() - llegada[1]) > 2 || Math.abs(lenteDe(visor.getHfov()) - LENTE) > 2) return;
+    llegada = [giro < 12 ? llegada[0] : meta, mirada(mostrada)];
+    if (giro < 12 && Math.abs(visor.getPitch() - llegada[1]) < .5) return;
+    lateral.hidden = true;
+    visor.lookAt(llegada[1], llegada[0], undefined, quieto.matches ? false : 500 + giro * 8);
+  }
+
+  // Ajusta la vista al tamaño que tenga la pantalla: el mismo acercamiento, sus límites y la línea de las flechas.
+  function acomodar(lente) {
+    const rotulo = el('rotulo');
+    medida = medio();
+    Object.assign(estorbo, rotulo.hidden ? { fin: -99, pie: 46 } : { fin: rotulo.offsetLeft + rotulo.offsetWidth, pie: pano.clientHeight - rotulo.offsetTop + 28 });
+    Object.assign(visor.getConfig(), { hfov: campoDe(lente), hfovNormal: campoDe(LENTE), minHfov: campoDe(CERCA), maxHfov: campoDe(LEJOS),
+      touchPanSpeedCoeffFactor: pano.clientWidth < pano.clientHeight ? 1.5 : 1 }); // Con el celular parado el cuadro es angosto: el dedo gira más.
+  }
+  // Si nadie ha subido ni bajado la vista, queda a la altura que le toca en la pantalla de ahora.
+  function nivelar() {
+    const vista = visor.getConfig();
+    if (Math.abs(vista.pitch - llegada[1]) < 1) vista.pitch = llegada[1] = mirada(mostrada);
+  }
+  // Al girar el celular se conserva el acercamiento, no los grados. Va antes que el ajuste del visor, que ya dibuja con lo nuevo.
+  for (const tipo of ['resize', 'fullscreenchange']) {
+    addEventListener(tipo, () => { if (viva) { acomodar(lenteDe(visor.getHfov(), medida)); nivelar(); } }, true);
   }
 
   function masCercano(e) {
@@ -5000,14 +5133,17 @@ return {
     el('error').replaceChildren('No se pudo cargar este espacio.', btn);
     el('error').hidden = false;
     if (!viva) { fase('error'); return; }
-    if (vista) visor.lookAt(...vista, false);
+    if (vista) visor.lookAt(vista[0], vista[1], campoDe(vista[2]), false);
     cuerpo.dataset.escenaLista = actual.id;
     fase('lista');
+    apuntar();
   }
 
   async function cargar(p, angulo, conPaso, version = versionPara(p), cambio = false) {
+    const [yaw, pitch, campo] = angulo, lente = limitar(lenteDe(campo), LEJOS, CERCA);
     fase(cambio ? 'cambio' : 'carga');
     delete cuerpo.dataset.escenaLista;
+    lateral.hidden = true;
     clearTimeout(cierre);
     el('error').hidden = true;
     aviso = setTimeout(() => { el('carga').hidden = false; }, 700);
@@ -5016,28 +5152,28 @@ return {
     viva = false;
     if (visor) visor.destroy();
     perdida = false;
-    const [yaw, pitch, campo] = angulo;
     const apertura = conPaso && !quieto.matches;
     visor = pannellum.viewer('panorama', {
       type: 'equirectangular', panorama: ruta, haov: p.haov, vaov: p.vaov,
-      pitch, yaw, hfov: campo, minHfov: 40, maxHfov: 110,
+      pitch, yaw, hfov: campoDe(lente), minHfov: campoDe(CERCA), maxHfov: campoDe(LEJOS),
       minPitch: -62, maxPitch: p.maxPitch, avoidShowingBackground: true, northOffset: p.norte,
       autoLoad: true, sceneFadeDuration: 0, ignoreGPanoXMP: true, showControls: false,
       keyboardZoom: true, escapeHTML: true, strings: { loadingLabel: '', bylineLabel: '' },
-      hotSpots: p.flechas.map(f => ({ type:'info', pitch:f.pitch, yaw:f.yaw, cssClass:'salto',
+      hotSpots: p.flechas.map(f => ({ type:'info', get pitch() { return enPiso(f); }, set pitch(v) {}, yaw:f.yaw, cssClass:'salto',
         createTooltipFunc: anillo, createTooltipArgs: f }))
     });
+    visor.on('animatefinished', apuntar);
     pano.__visor = visor;
     await new Promise((ok, fallo) => { visor.on('load', ok); visor.on('error', fallo); setTimeout(fallo, 30000); });
     viva = true;
-    // El límite vertical del panorama puede reducir el campo normal en un celular.
-    const normal = visor.getHfov();
-    if (apertura) visor.setHfov(normal * .86, false);
     clearTimeout(aviso);
     el('carga').hidden = true;
     actual = p;
     mostrada = version;
     pintarVersiones(p);
+    acomodar(apertura ? lente * 1.28 : lente); // Aquí y no al crear el visor: el celular pudo girar mientras bajaba la foto.
+    if (!cambio) nivelar();
+    visor.resize();
     cuerpo.dataset.escenaLista = p.id;
     if (conservarHash) history.replaceState(null, '', '#' + p.id);
     const titulo = el('punto');
@@ -5054,9 +5190,10 @@ return {
     }
     if (apertura) {
       fase('apertura');
-      await animar(700, k => visor.setHfov(normal * (.86 + .14*k), false));
+      await animar(700, k => visor.setHfov(campoDe(lente * (1.28 - .28*k)), false));
     }
     fase('lista');
+    apuntar();
   }
 
   async function caminar(id, salto) {
@@ -5066,19 +5203,22 @@ return {
     const foco = document.activeElement;
     el('abrir-espacios').disabled = true;
     const conPaso = !!actual && cuerpo.dataset.fase === 'lista';
-    const antes = viva && [visor.getPitch(), visor.getYaw(), visor.getHfov()];
+    const antes = viva && [visor.getPitch(), visor.getYaw(), lenteDe(visor.getHfov())];
     try {
       if (conPaso && !quieto.matches) {
         visor.stopMovement();
-        const y = visor.getYaw(), ang = visor.getPitch(), campo = visor.getHfov();
+        const y = visor.getYaw(), ang = visor.getPitch(), lente = lenteDe(visor.getHfov());
         const giro = salto ? ((salto.yaw - y + 540) % 360) - 180 : 0;
         const destinoPitch = salto ? limitar(salto.pitch * .25, -12, 12) : 0;
-        const finCampo = Math.max(40, campo * .62);
+        const finLente = Math.min(CERCA, lente * 2);
         fase('avance');
-        await animar(620, k => visor.lookAt(ang+(destinoPitch-ang)*k, y+giro*k, campo+(finCampo-campo)*k, false));
+        lateral.hidden = true;
+        await animar(620, k => visor.lookAt(ang+(destinoPitch-ang)*k, y+giro*k, campoDe(lente+(finLente-lente)*k), false));
       }
       const vista = !actual && vistas[new URLSearchParams(location.search).get('vista')]?.[id];
-      await cargar(p, vista || [salto?.llega ?? p.yaw, 0, p.campo], conPaso);
+      const [yaw, pitch, campo] = vista || [mira(p, salto && actual?.id) ?? salto?.llega ?? p.yaw, mirada(versionPara(p)), p.campo];
+      llegada = [yaw, vista ? Infinity : pitch]; // La vista que pide la liga no se toca.
+      await cargar(p, [yaw, pitch, Math.min(campo, campoDe(LENTE))], conPaso);
     } catch {
       avisarFalla(id, salto, antes);
     } finally {
@@ -5152,12 +5292,13 @@ return {
       fija = await fotoFija();
       await cargar(p, angulo, false, v, true);
       desvanecer(fija);
+      if (previa === 'vacia') setTimeout(haciaLosMuebles, quieto.matches ? 0 : 320, p); // Ya que terminó el fundido.
     } catch {
       clearTimeout(espera);
       clearTimeout(aviso);
       elegida = eleccionPrevia;
       let repuesta = viva; // Si la foto no llegó, la escena de antes sigue pintada: no hay que rehacerla.
-      if (viva) { cuerpo.dataset.escenaLista = p.id; fase('lista'); }
+      if (viva) { cuerpo.dataset.escenaLista = p.id; fase('lista'); apuntar(); }
       else try {
         if (!angulo) angulo = [visor.getYaw(), visor.getPitch(), visor.getHfov()];
         await cargar(p, angulo, false, previa, true);
@@ -5187,30 +5328,106 @@ return {
   for (const tipo of ['pointerenter', 'pointerdown', 'focusin']) cajaVersiones.addEventListener(tipo, adelantar);
 
   const lista = el('espacios'), final = el('final'), girar = el('girar');
-  const grupos = [...new Set(puntos.map(p => p.planta))];
-  for (const planta of grupos) {
-    const seccion = document.createElement('section');
-    el('lista-espacios').append(seccion);
-    if (grupos.length > 1) {
-      const titulo = document.createElement('h3');
-      titulo.textContent = planta;
-      seccion.append(titulo);
-    }
-    for (const p of puntos.filter(p => p.planta === planta)) {
-      const btn = document.createElement('button');
-      btn.type = 'button'; btn.className = 'espacio';
-      btn.textContent = p.nombre; btn.dataset.punto = p.id;
-      btn.addEventListener('click', () => {
-        lista.close();
-        caminar(p.id, actual?.flechas.find(f => f.a === p.id));
-      });
-      seccion.append(btn);
-    }
+  // Planos de la ficha, con la fachada abajo. De cada punto: % desde la izquierda, % desde arriba y hacia dónde del plano (0 arriba, 90 a la derecha)
+  // mira el cero de su foto. En pantallas bajas (laptop, celular acostado) va el plano acostado.
+  const planos = [['Planta baja','planta-baja',280,1106], ['Planta alta','planta-alta',280,1106]];
+  const lugares = {
+    '01': [9.7,97,90], '02': [9.2,89.9,90], '03': [29.5,69.6,-77], '04': [49.4,58.8,161], '05': [54.2,47.8,150], '06': [52.3,39.7,149],
+    '07': [54.2,27.9,67], '08': [57.1,17.6,-85], '09': [42.6,7.8,180], '10': [53.2,65.2,-145], '21': [54.2,75,-165], '11': [58.6,30.9,90],
+    '12': [52.3,39.9,31], '13': [71.6,47.8,-93], '14': [32.9,51.2,-98], '15': [28.1,57.8,-163], '16': [52.3,55.1,-105], '17': [52.7,63.7,-101],
+    '18': [71.6,64.9,-124], '19': [60,73,88], '20': [64.4,80.4,-149], '22': [91.9,58.7,-90]
+  };
+  const zonas = [];
+  // Un punto que nadie ponga en una zona también sale en el menú, en su planta.
+  const conZonas = !!zonas.length;
+  for (const planta of new Set(puntos.map(p => p.planta))) {
+    const sueltos = puntos.filter(p => p.planta === planta && !zonas.some(([, ids]) => ids.includes(p.id))).map(p => p.id);
+    if (sueltos.length) zonas.push([conZonas ? 'Otros espacios' : planta, sueltos]);
   }
+  const crea = (tipo, clase, texto) => { const e = document.createElement(tipo); e.className = clase; if (texto) e.textContent = texto; return e; };
+  const cajaPlanos = el('planos'), cajaPlantas = el('plantas'), cajaLista = el('lista-espacios'), cono = crea('span', 'cono');
+  const nivelDe = p => Math.max(0, planos.findIndex(([planta]) => planta === p.planta));
+  const hojas = planos.map(([planta, archivo, ancho, largo], nivel) => {
+    const figura = crea('figure', 'plano'), hoja = crea('div', 'hoja'), foto = crea('picture', ''), acostada = crea('source', ''), img = crea('img', '');
+    const boton = crea('button', '', planta), ruta = '../../assets/propiedades/casa-granada/planos/' + archivo;
+    figura.dataset.nivel = nivel;
+    hoja.style.cssText = `--ancho:${ancho};--largo:${largo}`;
+    acostada.media = '(max-height: 800px) and (orientation: landscape)';
+    acostada.srcset = ruta + '-h.svg';
+    Object.assign(img, { alt: '', draggable: false, fetchPriority: 'low' });
+    foto.append(acostada, img);
+    img.src = ruta + '-v.svg';
+    hoja.append(foto);
+    figura.append(crea('figcaption', '', planta), hoja);
+    cajaPlanos.append(figura);
+    boton.type = 'button';
+    boton.addEventListener('click', () => { verPlanta(nivel); cajaLista.scrollTop = 0; });
+    cajaPlantas.append(boton);
+    return hoja;
+  });
+  cajaPlanos.style.cssText = `--ancho:${Math.max(...planos.map(p => p[2]))};--largo:${Math.max(...planos.map(p => p[3]))};--plantas:${planos.length}`;
+  // En el celular se ve una planta a la vez, con su lista; en pantallas grandes, todas.
+  function verPlanta(nivel) {
+    [...cajaPlantas.children].forEach((b, n) => b.setAttribute('aria-pressed', String(n === nivel)));
+    for (const e of lista.querySelectorAll('[data-nivel]')) e.classList.toggle('otra', +e.dataset.nivel !== nivel);
+  }
+  let numero = 0;
+  for (const [nombre, ids] of zonas) {
+    const seccion = crea('section', conZonas ? '' : 'planta');
+    seccion.append(crea('h3', '', nombre));
+    for (const p of ids.map(id => porId.get(id)).filter(Boolean)) {
+      const btn = crea('button', 'espacio'), cifra = crea('span', 'numero', ++numero), nivel = nivelDe(p), lugar = lugares[p.id];
+      btn.type = 'button'; btn.dataset.punto = p.id;
+      cifra.setAttribute('aria-hidden', 'true');
+      btn.append(cifra, p.nombre);
+      seccion.append(btn);
+      seccion.dataset.nivel = nivel;
+      if (!lugar) continue;
+      const marca = crea('span', 'numero lugar', numero);
+      Object.assign(marca.dataset, { punto: p.id, nombre: p.nombre });
+      marca.style.cssText = `--x:${lugar[0]};--y:${lugar[1]}`;
+      hojas[nivel].append(marca);
+    }
+    cajaLista.append(seccion);
+  }
+  function ir(id) {
+    lista.close();
+    caminar(id, actual?.flechas.find(f => f.a === id));
+  }
+  // El plano y la lista se encienden juntos. En el plano se escoge el punto más próximo a donde se toca.
+  const resaltar = id => { for (const e of lista.querySelectorAll('[data-punto]')) e.classList.toggle('cerca', e.dataset.punto === id); };
+  function lugarEn(e) {
+    let elegido, menor = 56;
+    for (const m of e.target.closest('.hoja')?.querySelectorAll('.lugar') || []) {
+      const r = m.getBoundingClientRect(), d = Math.hypot(e.clientX - (r.left + r.right) / 2, e.clientY - (r.top + r.bottom) / 2);
+      if (d < menor) { menor = d; elegido = m.dataset.punto; }
+    }
+    return elegido;
+  }
+  cajaPlanos.addEventListener('click', e => { const id = lugarEn(e); if (id) ir(id); });
+  cajaPlanos.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') resaltar(lugarEn(e)); });
+  cajaLista.addEventListener('click', e => { const b = e.target.closest('button'); if (b) ir(b.dataset.punto); });
+  cajaLista.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') resaltar(e.target.closest('button')?.dataset.punto); });
+  cajaLista.addEventListener('focusin', e => resaltar(e.target.dataset.punto));
+  for (const caja of [cajaPlanos, cajaLista]) caja.addEventListener('pointerleave', () => resaltar());
+  cajaLista.addEventListener('focusout', () => resaltar());
+  // «Estás aquí»: el punto de ahora y el pedazo de casa que se está viendo.
+  function ubicar() {
+    const aqui = actual && viva && lugares[actual.id];
+    resaltar();
+    for (const m of cajaPlanos.querySelectorAll('.lugar')) m.classList.toggle('aqui', m.dataset.punto === actual?.id);
+    cono.remove();
+    if (!aqui) return;
+    cono.style.cssText = `--x:${aqui[0]};--y:${aqui[1]};--mira:${aqui[2] + visor.getYaw()}deg;--campo:${visor.getHfov()}deg`;
+    hojas[nivelDe(actual)].append(cono);
+  }
+
   el('abrir-espacios').onclick = () => {
+    verPlanta(actual ? nivelDe(actual) : 0);
+    ubicar();
     lista.showModal();
     el('abrir-espacios').setAttribute('aria-expanded', 'true');
-    lista.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+    lista.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
   };
   lista.addEventListener('click', e => {
     if (e.target !== lista) return;
