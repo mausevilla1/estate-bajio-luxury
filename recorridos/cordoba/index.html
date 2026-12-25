@@ -134,11 +134,13 @@ dialog { color: var(--tinta); background: var(--fondo); border: 1px solid var(--
   width: min(380px,calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 24px; box-shadow: 0 16px 60px #0005; }
 dialog::backdrop { background: #0e171bc2; }
 dialog h2 { margin: 0; font-size: 1.25rem; font-weight: 550; line-height: 1.35; }
-#espacios { --alto: 100vh; margin: max(76px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) 0 auto; width: max-content; max-width: calc(100% - 44px);
+/* «Espacios» va en hoja blanca con el azul de PRAETORA, como los planos de la ficha. */
+#espacios { color-scheme: light; --fondo: #fff; --tinta: #15363d; --acento: #15363d; --borde: #dfe5e6; --alto: 100vh; margin: max(76px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) 0 auto; width: max-content; max-width: calc(100% - 44px);
   max-height: calc(var(--alto) - 92px); padding: 16px; }
 @supports (height: 1dvh) { #espacios { --alto: 100dvh; } }
 #espacios[open] { display: flex; flex-direction: column; overflow: hidden; }
 #espacios .fila { flex: none; }
+#espacios .control { background: transparent; }
 /* «--u» es lo que mide en pantalla una unidad del plano: la mayor con la que caben todas las plantas y la lista. */
 .mapa { display: flex; gap: 24px; min-height: 0; margin-top: 8px; }
 #planos { --u: min((var(--alto) - 206px) / var(--largo),(100vw - 420px) / var(--ancho) / var(--plantas)); --vuelta: 0deg;
@@ -146,24 +148,24 @@ dialog h2 { margin: 0; font-size: 1.25rem; font-weight: 550; line-height: 1.35; 
 .plano { margin: 0; }
 .plano figcaption { margin: 4px 0 8px; font-size: .8rem; font-weight: 700; color: var(--acento); }
 .hoja { position: relative; width: calc(var(--u) * var(--ancho)); height: calc(var(--u) * var(--largo)); cursor: pointer; }
-.hoja img { position: absolute; inset: 0; width: 100%; height: 100%; filter: invert(1); }
+.hoja img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .plantas { display: none; margin: 0 auto; border: 1px solid var(--borde); border-radius: 6px; }
 .plantas button { min-height: 38px; padding: 0 12px; border: 0; border-radius: 5px; background: transparent; font-size: .85rem; font-weight: 600; }
-.plantas button[aria-pressed="true"] { background: var(--tinta); color: #15363d; }
+.plantas button[aria-pressed="true"] { background: var(--tinta); color: var(--fondo); }
 .numero { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid; border-radius: 50%; font-size: .69rem; font-weight: 700; line-height: 1; }
 .lugar,.cono { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); transform: translate(-50%,-50%); pointer-events: none; }
 .lugar { z-index: 1; background: var(--fondo); }
-.lugar.cerca, .espacio.cerca .numero { background: var(--tinta); border-color: var(--tinta); color: var(--fondo); }
+.lugar.cerca, .espacio.cerca .numero { background: #cfdcde; }
 .lugar.cerca { z-index: 3; }
-.lugar.cerca::after { content: attr(data-nombre); position: absolute; left: calc(100% + 7px); padding: 6px 9px; border-radius: 5px; background: var(--tinta); font-size: .8rem; white-space: nowrap; }
+.lugar.cerca::after { content: attr(data-nombre); position: absolute; left: calc(100% + 7px); padding: 6px 9px; border-radius: 5px; background: var(--tinta); color: var(--fondo); font-size: .8rem; white-space: nowrap; }
 .lugar.aqui, .espacio[aria-current] .numero { background: var(--acento); border-color: var(--acento); color: var(--fondo); }
 .cono { width: 100px; height: 100px; background: conic-gradient(from calc(var(--mira) + var(--vuelta) - var(--campo) / 2),var(--acento) var(--campo),transparent 0);
   -webkit-mask: radial-gradient(#000c 11px,transparent 49px); mask: radial-gradient(#000c 11px,transparent 49px); }
-#lista-espacios { flex: 1 1 290px; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+#lista-espacios { flex: 1 1 290px; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y proximity; }
 #lista-espacios section:first-child h3 { margin-top: 4px; }
 .fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 #espacios h3 { font-size: .8rem; margin: 20px 4px 6px; color: var(--acento); }
-.espacio { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; padding: 8px 6px; min-height: 44px; color: var(--tinta);
+.espacio { scroll-snap-align: start; display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; padding: 8px 6px; min-height: 44px; color: var(--tinta);
   background: transparent; border: 1px solid transparent; border-bottom-color: var(--borde); }
 .espacio[aria-current] { color: var(--acento); font-weight: 650; }
 .acciones { display: grid; gap: 10px; }
@@ -187,7 +189,7 @@ dialog h2 { margin: 0; font-size: 1.25rem; font-weight: 550; line-height: 1.35; 
   .plano figcaption, #espacios .otra, #espacios .planta h3 { display: none; }
   .mapa { flex: 1; gap: 14px; }
   #espacios::backdrop { background: #0e171b3d; }
-  #lista-espacios { scroll-padding-top: 30px; }
+  #espacios section:not(.planta) .espacio { scroll-margin-top: 27px; }
   #espacios h3 { position: sticky; top: 0; z-index: 1; padding: 6px 4px 4px; margin: 0;
     background: var(--fondo); }
   .espacio { min-height: 40px; padding: 4px; gap: 9px; line-height: 1.2; font-size: .95rem; }
