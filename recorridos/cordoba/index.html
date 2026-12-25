@@ -164,7 +164,7 @@ dialog h2 { margin: 0; font-size: 1.25rem; font-weight: 550; line-height: 1.35; 
 #lista-espacios { flex: 1 1 290px; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y proximity; }
 #lista-espacios section:first-child h3 { margin-top: 4px; }
 .fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-#espacios h3 { font-size: .8rem; margin: 20px 4px 6px; color: var(--acento); }
+#espacios h3 { font-size: .8rem; margin: 20px 4px 6px; color: var(--acento); scroll-snap-align: start; scroll-margin-top: 4px; }
 .espacio { scroll-snap-align: start; display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; padding: 8px 6px; min-height: 44px; color: var(--tinta);
   background: transparent; border: 1px solid transparent; border-bottom-color: var(--borde); }
 .espacio[aria-current] { color: var(--acento); font-weight: 650; }
@@ -190,7 +190,7 @@ dialog h2 { margin: 0; font-size: 1.25rem; font-weight: 550; line-height: 1.35; 
   .mapa { flex: 1; gap: 14px; }
   #espacios::backdrop { background: #0e171b3d; }
   #espacios section:not(.planta) .espacio { scroll-margin-top: 27px; }
-  #espacios h3 { position: sticky; top: 0; z-index: 1; padding: 6px 4px 4px; margin: 0;
+  #espacios h3 { position: sticky; top: 0; z-index: 1; padding: 6px 4px 4px; margin: 0; scroll-snap-align: none;
     background: var(--fondo); }
   .espacio { min-height: 40px; padding: 4px; gap: 9px; line-height: 1.2; font-size: .95rem; }
 }
@@ -5428,7 +5428,10 @@ return {
     ubicar();
     lista.showModal();
     el('abrir-espacios').setAttribute('aria-expanded', 'true');
-    lista.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+    // La lista abre desde arriba; solo se recorre si el espacio de ahora no alcanza a verse.
+    const este = lista.querySelector('[aria-current]');
+    cajaLista.scrollTop = 0;
+    if (este && este.getBoundingClientRect().bottom > cajaLista.getBoundingClientRect().bottom) este.scrollIntoView({ block: 'center' });
   };
   lista.addEventListener('click', e => {
     if (e.target !== lista) return;
