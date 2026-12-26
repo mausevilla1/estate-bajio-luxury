@@ -94,7 +94,6 @@ button { cursor: pointer; }
 #panorama { background: var(--fondo); touch-action: none; overflow: clip; }
 #panorama .pnlm-load-box, #panorama .pnlm-error-msg, #panorama .pnlm-about-msg, #panorama .pnlm-panorama-info { display: none !important; }
 #velo { z-index: 2; background: var(--fondo); opacity: 0; pointer-events: none; transition: opacity .32s ease-out; }
-body[data-fase="avance"] #velo { opacity: 1; transition: opacity .32s ease-in .26s; }
 body[data-fase="carga"] #velo { opacity: 1; transition: none; }
 body[data-fase="avance"] .salto, body[data-fase="carga"] .salto { opacity: 0; pointer-events: none; }
 .salto { width: 46px; height: 46px; display: grid; place-items: center; cursor: pointer; transition: opacity .2s; }
@@ -225,7 +224,6 @@ body[data-versiones] header > nav { grid-area: nav; }
 .rotulo { position: absolute; left: max(18px,env(safe-area-inset-left)); bottom: calc(max(14px,env(safe-area-inset-bottom)) + 22px); z-index: 3;
   max-width: calc(100% - 36px); margin: 0; padding: 6px 10px; border: 1px solid var(--borde); border-radius: 6px; background: #10191de8;
   color: var(--tinta); font-size: .875rem; line-height: 1.3; pointer-events: none; }
-.foto-fija { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; transition: opacity .3s ease-out; }
 @media (min-width: 720px) {
   body[data-versiones] header { grid-template-columns: minmax(0,1fr) auto auto; grid-template-areas: "titulo versiones nav"; }
 }
@@ -866,6 +864,53 @@ function Renderer(container) {
     // Initialize canvas size
     this.resize();
 
+    // PRAETORA: para pasar de una foto a otra sin rehacer el visor. «sube» lleva una foto a la gráfica, aparte de la que se ve, y «ponFoto» la deja como la de ahora.
+    // Con «pausa», el visor no dibuja: lo hace el paso entre puntos, y «sigue» deja la gráfica como el visor la espera.
+    this.pausa = false;
+    this.contexto = function() { return gl; };
+    this.foto = function() { return { tex: program.texture, tex2: program.texture2 }; };
+    this.sube = function(im) {
+        var ancho = im.naturalWidth || im.width, dos = ancho > gl.getParameter(gl.MAX_TEXTURE_SIZE), t = [], hoja, i;
+        gl.activeTexture(gl.TEXTURE0);
+        for (i = 0; i < (dos ? 2 : 1); i++) {
+            if (dos) {
+                hoja = document.createElement('canvas'); hoja.width = ancho / 2; hoja.height = im.naturalHeight || im.height;
+                hoja.getContext('2d').drawImage(im, -i * hoja.width, 0);
+            }
+            t.push(gl.createTexture());
+            gl.bindTexture(gl.TEXTURE_2D, t[i]);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, hoja || im);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            if (hoja) hoja.width = 0;
+        }
+        this.sigue();
+        if (gl.getError()) { this.suelta({ tex: t[0], tex2: t[1] }); throw new Error('Sin memoria gráfica'); }
+        return { tex: t[0], tex2: t[1] };
+    };
+    this.suelta = function(f) { gl.deleteTexture(f.tex); if (f.tex2) gl.deleteTexture(f.tex2); };
+    this.ponFoto = function(f) {
+        this.suelta(this.foto());
+        program.texture = f.tex; program.texture2 = f.tex2;
+        this.sigue();
+    };
+    this.sigue = function() {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.disable(gl.DEPTH_TEST);
+        gl.disable(gl.CULL_FACE);
+        gl.useProgram(program);
+        gl.bindBuffer(gl.ARRAY_BUFFER, texCoordBuffer);
+        gl.enableVertexAttribArray(program.texCoordLocation);
+        gl.vertexAttribPointer(program.texCoordLocation, 2, gl.FLOAT, false, 0, 0);
+        gl.uniform1i(gl.getUniformLocation(program, 'u_splitImage'), program.texture2 ? 1 : 0);
+        gl.uniform1i(gl.getUniformLocation(program, 'u_image1'), 1);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, program.texture2 || null);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, program.texture);
+        gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    };
+
     /**
      * Set renderer horizon pitch and roll.
      * @memberof Renderer
@@ -887,6 +932,7 @@ function Renderer(container) {
      * @param {boolean} [params.returnImage] - Return rendered image?
      */
     this.render = function(pitch, yaw, hfov, params) {
+        if (this.pausa) return; // PRAETORA: ahora dibuja el paso entre puntos
         var focal, i, s, roll = 0;
         if (params === undefined)
             params = {};
@@ -4556,6 +4602,13 @@ this.stopMovement = function() {
     speed = {'yaw': 0, 'pitch': 0, 'hfov': 0};
 };
 
+// PRAETORA: además suelta el dedo que venía moviendo la vista; lo toma el paso entre puntos.
+this.soltar = function() {
+    this.stopMovement();
+    isUserInteracting = false;
+    onPointerDownPointerDist = -1;
+};
+
 /**
  * Returns the panorama renderer.
  * @memberof Viewer
@@ -4913,6 +4966,335 @@ return {
 })(window, document);
 </script>
 <script>
+// Caminar de un punto a otro: cada foto va pegada a la forma de su cuarto (planos con contorno) y la cámara se mueve de verdad por dentro.
+// Una esquina de la forma es una dirección desde el centro de la foto y w = 1/distancia. En el infinito w = 0 y no se mueve.
+function Caminador(gl) {
+    // Cada foto se dibuja aparte y guarda en alfa qué tan lejos queda lo que se ve: 0 si ahí la foto no alcanza a ver, 1 a 84 la distancia; +84 si es vidrio
+    // y +168 si la foto lo vio casi de canto y ya se estira.
+    var fina = gl.getExtension('OES_standard_derivatives');
+    var vert = 'attribute vec3 a_v;uniform vec3 u_m;uniform mat3 u_r;uniform vec2 u_k;varying vec3 v_d;varying vec2 v_p;' +
+        'void main(){float l=(a_v.x*2.-1.)*3.14159265,t=(a_v.y-.5)*3.14159265,c=cos(t),w=a_v.z*8.;v_d=vec3(sin(l)*c,sin(t),cos(l)*c);' +
+        'vec3 p=u_r*(v_d-w*u_m);v_p=vec2(w,p.z);gl_Position=vec4(p.xy*u_k,p.z-.1*w,p.z);}';
+    var frag = (fina ? '#extension GL_OES_standard_derivatives:enable\n' : '') + 'precision highp float;uniform sampler2D u_0,u_1,u_2;uniform bool u_dos,u_quieta;uniform float u_alto,u_vidrio,u_px,u_techo;uniform vec2 u_tapa;uniform vec3 u_m,u_q,u_f;uniform mat3 u_piso,u_cielo;uniform vec4 u_copia;varying vec3 v_d;varying vec2 v_p;' +
+        'vec3 foto(vec2 p){float l=fract(p.x),t=clamp(.5-(p.y-.5)*3.14159265/u_alto,0.,1.);return (!u_dos?texture2D(u_0,vec2(l,t)):l<.5?texture2D(u_0,vec2(l*2.,t)):texture2D(u_1,vec2(l*2.-1.,t))).rgb;}' +
+        'vec2 donde(vec3 d){return vec2(atan(d.x,d.z)/6.2831853+.5,atan(d.y,length(d.xz))/3.14159265+.5);}vec3 ve(vec3 d){return foto(donde(d));}' +
+        'float estira(vec3 d){' + (fina ? 'vec3 x=dFdx(d),y=dFdy(d);float a=dot(x,x),b=dot(x,y),c=dot(y,y);return step(.5*(a+c-sqrt((a-c)*(a-c)+4.*b*b)),u_px*u_px);' : 'return 0.;') + '}' +
+        // Por la ventana, lo de afuera no va pegado al vidrio: el rayo sigue hasta el piso o el techo de allá, hasta el muro de enfrente o hasta el horizonte, y ahí se toma el color.
+        // Si ese rumbo cae en una barra o en la orilla, se usa lo que sigue, en espejo y desde los dos lados; más allá de unos 3 grados esta foto ya no lo ve (u_2 dice a cuánto queda el vidrio más cercano).
+        'vec2 cerca(vec2 p){return floor(texture2D(u_2,p).ra*255.+.5)-128.;}' +
+        'vec4 fuera(){vec3 r=v_d-v_p.x*u_m;float b=max(0.,dot(u_q,r)/max(1.+u_f.y*length(u_q)-dot(u_q,u_m),.05)),h=u_f.x+u_m.y;if(u_f.y<0.)b=0.;if(u_f.x>0.)b=max(b,-r.y/max(h,.3));if(u_f.z>0.)b=max(b,r.y/max(u_f.z-u_m.y,.3));vec2 p=donde(r+b*u_m),o=cerca(p),n=vec2(1./1024.,1./512.);' +
+        'if(o.x<-127.)return vec4(0.);float a=length(o),v=1.-smoothstep(3.,8.,a);if(a<.5)return vec4(foto(p),v);vec2 q=p+2.*o*n,m=cerca(q),e=-o/a*n;vec3 c=foto(dot(m,m)<.5?q:p+o*n);' +
+        'for(int i=1;i<9;i++){float b=float(i)*1.2;m=cerca(p+e*b);if(dot(m,m)<.5){m=cerca(p+e*2.*b);c=mix(c,foto(p+e*(dot(m,m)<.5?2.*b:b)),a/(a+b));break;}}return vec4(c,v);}' +
+        // Justo abajo y justo arriba de la cámara no hay foto: ahí se copia el piso o el techo de junto, de donde siga el dibujo; con la luz de su orilla (u_piso, u_cielo). Va marcado como estirado: si la otra foto ve ese pedazo de verdad, manda ella.
+        'void main(){vec3 d=normalize(v_d),c=ve(d);float y=abs(d.y),t=d.y<0.?u_tapa.x:u_tapa.y,l=floor(83.*clamp(log2(8.*v_p.y/max(v_p.x,1e-5))/8.3,0.,1.)+.5),k;' +
+        'if(y>t){vec2 o=d.y<0.?u_copia.xy:u_copia.zw;float e=d.y<0.?1.:u_techo;vec3 g=vec3(1.,d.xz/y/.35);g=d.y<0.?u_piso*g:u_cielo*g;c=mix(c,ve(vec3(d.x/y*e+o.x,sign(d.y),d.z/y*e+o.y))*g,smoothstep(t,t+.013,y));}' +
+        'if(u_vidrio>.5){vec4 f=u_vidrio>1.5?fuera():vec4(0.,0.,0.,1.);if(u_vidrio>1.5)c=mix(c,f.rgb,f.a*min(1.,150.*dot(u_m,u_m)));k=85.+21.*floor(f.a*3.+.5)+floor(l/4.);}else{float e=max(estira(d),step(v_p.y,.5*v_p.x)),q=step(t+.004,y);k=1.+l+168.*max(e,q);if(q>.5)k-=mod(l,2.);else if(e>.5)k+=1.-mod(l,2.);}gl_FragColor=vec4(c,u_quieta?0.:k/255.);}';
+    // Junta las dos fotos. Donde ven lo mismo, una se funde en la otra a medio camino. Donde no, gana lo que está enfrente: el muro del cuarto que se deja
+    // tapa hasta cruzar la puerta, y por un vidrio se ve desde el principio lo de atrás. Lo estirado cede ante la otra. Lo que una no alcanzaba a ver lo pone
+    // la otra, salvo que ahí vea vidrio o algo más cercano; eso y las rendijas se tapan con lo de junto.
+    // u_t: pronto, parejo, tarde, al llegar; u_e: estirada la de salida, la de llegada y por un vidrio que ven las dos (ahí gana, además, la que de verdad alcanza a ver lo que toca: vale); u_r: ancho de las orillas;
+    // u_g: mapa de cuánto más clara u oscura es la de llegada en cada zona, y u_s cuánto del camino va: con eso una se acerca al tono de la otra, sin quemar lo claro (luz);
+    // u_k: fundido parejo, cuando se brinca un tramo que ninguna alcanza a ver; u_q: qué tanto se tapan ya los huecos de cada una; u_h: para saber qué tan alto mira cada pixel; u_ca y u_cb: el color del cielo de cada foto, si lo hay.
+    var une = 'precision highp float;uniform sampler2D u_0,u_1,u_g;uniform float u_s;uniform vec3 u_e;uniform vec4 u_t,u_v;uniform vec4 u_h,u_ca,u_cb;uniform vec2 u_r,u_q;uniform float u_k;varying vec2 v_t;' +
+        'vec3 luz(vec3 c,vec3 g){return c*g/(1.+c*(g-1.));}float clase(float k){return floor(max(k-1.,0.)/84.);}float lejos(float k){float c=clase(k);return k<.5?0.:c==1.?mod(k-85.,21.)*4.+2.5:k-84.*c;}float vale(float k){return floor((k-84.5)/21.)/3.;}' +
+        'vec4 mira(float t,vec2 v){vec4 c=t<.5?texture2D(u_0,v):texture2D(u_1,v);c.a=floor(c.a*255.+.5);return c;}' +
+        // qué tan alto mira ese pixel: 0 en el horizonte, 1 donde ya solo hay cielo
+        'float sube(vec2 p){vec3 y=vec3((p*2.-1.)*u_h.xy,1.);return (y.y*u_h.z+u_h.w)/length(y);}float cima(float s){return smoothstep(.16,.34,s);}float alto(vec2 p){return cima(sube(p));}' +
+        // Lo que tapa un hueco. Primero, lo más lejano de muy cerca, promediado; n: qué tan rodeado está. Si no alcanza, es un hueco grande: se busca su borde a los lados, arriba y
+        // abajo, y desde ahí sigue en espejo lo que quede más lejos. x: 0 solo cerca; 1 también lejos, si allá se ve cielo; 2 además lo que sea y, en lo alto y a cielo abierto, el cielo.
+        // Nada de eso si arriba o a los dos lados hay algo cercano: entonces es una rendija del techo y a n se le suman 100. Cerca del horizonte, el cielo de arriba cede ante
+        // lo que esté a más de unos 12 m, que suelen ser árboles y bardas, y el paisaje de abajo no se repite más arriba.
+        'vec4 junto(float t,float x,vec4 cielo,out float n){vec4 r=vec4(0.),c;n=0.;float z=0.,s=0.,l=.6,g=0.,h=sube(v_t),al=cima(h),te=0.,ti=0.,td=0.,ve=0.,q,w;for(int i=0;i<3;i++){for(int k=0;k<8;k++){w=float(k)*.7854+g;vec2 p=v_t+u_r*l*vec2(cos(w),sin(w));c=mira(t,p);' +
+        'q=lejos(c.a);if(q>0.){if(i==0)n+=1.;if(q<83.5&&sin(w)>-.2){if(cos(w)<-.3)ti=1.;if(cos(w)>.3)td=1.;if(sin(w)>.3)te+=1.;}float b=sube(p),e=q>83.5?cima(b):0.;b-=h;w=q>83.5?exp2(-float(i)-(1.-al)*(14.*smoothstep(.01,.05,b)+20.*smoothstep(.01,.05,-b)))*(.02+e):exp2(q-84.-float(i));' +
+        's+=w;r.rgb+=c.rgb*w;if(q>z){z=q;r.a=c.a;}}}if(n>5.5)break;l*=2.6;g+=.4;}te+=3.*ti*td;' +
+        'if(x>.5&&te<2.5&&n<5.5){float y=z;for(int k=0;k<4;k++){vec2 e=u_r*(k==0?vec2(1.,0.):k==1?vec2(-1.,0.):k==2?vec2(0.,1.):vec2(0.,-1.));float a=4.,b=4.,f=0.;for(int i=0;i<9;i++){b*=1.42;if(mira(t,v_t+e*b).a>.5){f=1.;break;}a=b;}if(f<.5)continue;' +
+        'for(int i=0;i<5;i++){w=.5*(a+b);if(mira(t,v_t+e*w).a>.5)b=w;else a=w;}vec2 p=v_t+e*(b+.4);c=mira(t,p);q=lejos(c.a);if(k>1&&q<83.5)ve+=1.;if(q<83.5&&(x<1.5||y>.5&&q<y+6.))continue;vec2 p2=v_t+e*(1.6*b+.4);vec4 d=mira(t,p2);if(abs(lejos(d.a)-q)<5.&&h*(1.-cielo.a)<.2)c.rgb=d.rgb;' +
+        'float o=sube(p),m=cima(o);o-=h;w=q>83.5?exp2(-(1.-al)*(14.*smoothstep(.01,.05,o)+20.*smoothstep(.01,.05,-o)))*(.02+m):exp2(q-84.-20.*smoothstep(.01,.05,-o)*step(60.,q));w/=8.+b*b*.2;if(h*(1.-cielo.a)>.2)w*=exp2(9.*dot(c.rgb,vec3(.33)));c.rgb=mix(c.rgb,cielo.rgb,q>83.5?m*cielo.a*.7:0.);s+=w;r.rgb+=c.rgb*w;if(q>z){z=q;r.a=c.a;}}}' +
+        // Si el hueco tiene algo cercano arriba y abajo, es un interior visto por una puerta: ahí no va el cielo.
+        'if(x>1.5&&te<2.5&&n<5.5&&ve<1.5&&cielo.a*al>.5){s+=.04;r.rgb+=cielo.rgb*.04;r.a=84.;}if(s>0.)r.rgb/=s;if(te>2.5)n+=100.;return r;}' +
+        // Lo que la otra foto ve a menos de medio metro de la cámara (un marco que se cruza) no sirve para tapar un hueco: es como si no lo viera. Tampoco lo que ve de canto en el techo
+        // (un tragaluz de lejos), si la cámara ya está más cerca de esta foto (x). El piso y el techo copiados sí sirven: llevan la distancia en par, y lo estirado, en non.
+        'float nada(float k,float x){return clase(k)>1.5&&(lejos(k)<20.5||x*sube(v_t)>.2&&mod(lejos(k),2.)<.5)?0.:k;}' +
+        // orilla de un hueco que va a poner la otra foto. x: en la de llegada; y: en la de salida
+        'float tapa(float k,vec2 p){return k<.5||clase(k)==1.||lejos(k)>83.5&&alto(p)>.5?0.:1.;}' +
+        'vec2 orillas(){vec2 s=vec2(0.);for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 e=vec2(float(i),float(j));float l=dot(e,e);if(l>.5){vec2 p=v_t+u_r*e*(l>1.5?.7:1.);float a=mira(0.,p).a,b=mira(1.,p).a;if(b<.5)s.x+=tapa(a,p);if(a<.5)s.y+=tapa(b,p);}}return smoothstep(0.,.35,s/8.);}' +
+        'void main(){vec4 a=mira(0.,v_t),b=mira(1.,v_t);vec3 g=(texture2D(u_g,v_t).rgb-.5)*4.,ga=exp2(g*u_s),gb=exp2(g*(u_s-1.));float m=u_k,n;vec4 c;float ha=0.,hb=0.,na=0.,nb=0.;bool par=m>=0.;' +
+        // El hueco se va tapando al empezar a caminar: parado se ve la foto tal cual. Donde la otra ve cielo, en lo alto sigue el cielo propio (el de cada foto trae
+        // sus nubes); cerca del horizonte no, porque ahí lo que está en el infinito son árboles y cerros.
+        'float v=step(a.a,.5)*step(b.a,.5),pa=a.a,pb=b.a,ta=0.,tb=0.,ra=0.,rb=0.,alta=alto(v_t),oa=nada(pa,step(.5,u_s)),ob=nada(pb,step(u_s,.5));vec4 ja=vec4(0.),jb=vec4(0.);' +
+        'for(int i=0;i<2;i++){bool z=i==0;float k=z?ob:oa;if((z?pa:pb)<.5){c=junto(z?0.:1.,par?2.:clase(k)==1.?1.:k<.5||lejos(k)>83.5?2.:0.,z?u_ca:u_cb,n);if(z){ja=c;na=n;}else{jb=c;nb=n;}}}' +
+        'if(par){if(ja.a>.5)a.rgb=mix(a.rgb,ja.rgb,u_q.x);if(jb.a>.5)b.rgb=mix(b.rgb,jb.rgb,u_q.y);}else{' +
+        'bool r,e;if(pa<.5){c=ja;n=na;r=n>50.;if(r){n-=100.;ra=200.;}e=lejos(ob)>83.5&&n<5.5&&(r||lejos(c.a)>83.5);' +
+        'if(c.a>.5&&(n>5.5||ob<.5||lejos(c.a)-lejos(ob)>(clase(ob)==1.?2.:6.)||e)){a=vec4(mix(a.rgb,c.rgb,u_q.x),c.a);if(e&&!r)ta=1.-alta;}else ha=1.;}' +
+        'if(pb<.5){c=jb;n=nb;r=n>50.;if(r){n-=100.;rb=200.;}e=lejos(oa)>83.5&&n<5.5&&(r||lejos(c.a)>83.5);' +
+        'if(c.a>.5&&(n>5.5||oa<.5||lejos(c.a)-lejos(oa)>(clase(oa)==1.?2.:6.)||e)){b=vec4(mix(b.rgb,c.rgb,u_q.y),c.a);if(e&&!r)tb=1.-alta;}else hb=1.;}' +
+        'if(v>.5&&ha+hb<.5){n=lejos(a.a)-lejos(b.a)+ra-rb;if(n>6.)b=vec4(mix(b.rgb,luz(a.rgb,ga/gb),u_q.y),a.a);else if(n<-6.)a=vec4(mix(a.rgb,luz(b.rgb,gb/ga),u_q.x),b.a);}' +
+        'float ca=clase(a.a),cb=clase(b.a),d=lejos(b.a)-lejos(a.a);if(ca>1.5&&mod(lejos(a.a),2.)>.5)ca=0.;if(cb>1.5&&mod(lejos(b.a),2.)>.5)cb=0.;' +
+        'if(ca*cb==1.&&abs(d)<9.){float va=vale(a.a),vb=vale(b.a);m=u_e.z+(1.-u_e.z)*vb*(1.-va)*u_v.x-u_e.z*va*(1.-vb)*u_v.y;}else{m=ca>1.5&&cb<1.5?u_e.x:cb>1.5&&ca<1.5?u_e.y:u_t.y;' +
+        'm=mix(m,ca>1.5?u_e.x:ca>.5?u_t.x:u_t.z,smoothstep(2.5,5.5,d));m=mix(m,cb>1.5?u_e.y:cb>.5?u_t.z:u_t.x,smoothstep(2.5,5.5,-d));}' +
+        'if(ha>.5)m=u_q.x;else if(hb>.5)m=u_t.w;else if(abs(d)<4.&&min(pa,pb)>.5){vec2 o=orillas();m=mix(m,u_t.w,o.x);m=mix(m,u_q.x,o.y);}m=mix(mix(m,u_q.x,ta),u_t.w,tb);}' +
+        'gl_FragColor=vec4(mix(luz(a.rgb,ga),luz(b.rgb,gb),m),1.);}';
+    // El mapa de tono: en una mesa chica, cuánto cambia el color de lo que las dos ven igual en cada zona; luego se riega a las zonas donde no hay con qué comparar.
+    var compara = 'precision highp float;uniform sampler2D u_0,u_1;uniform vec2 u_c;varying vec2 v_t;void main(){vec3 s=vec3(0.);float n=0.;for(int i=0;i<6;i++)for(int j=0;j<6;j++){vec2 p=v_t+u_c*(vec2(float(i),float(j))/5.-.5);' +
+        'vec4 a=texture2D(u_0,p),b=texture2D(u_1,p);vec2 k=floor(vec2(a.a,b.a)*255.+.5);if(min(k.x,k.y)>.5&&max(k.x,k.y)<84.5&&abs(k.x-k.y)<2.5){vec2 l=vec2(dot(a.rgb,vec3(1.)),dot(b.rgb,vec3(1.)));' +
+        'float w=clamp((3.-max(l.x,l.y))*1.3,0.,1.)*clamp(min(l.x,l.y)*2.5-.25,0.,1.);s+=clamp(log2((b.rgb+.024)*(1.024-a.rgb)/((a.rgb+.024)*(1.024-b.rgb))),-2.,2.)*w;n+=w;}}gl_FragColor=vec4(n>0.?s/n*.25+.5:vec3(.5),n/36.);}';
+    var riega = 'precision highp float;uniform sampler2D u_0;uniform vec2 u_c;uniform vec3 u_g;varying vec2 v_t;void main(){vec3 s=u_g*.015;float n=.015;for(int i=-6;i<7;i++)for(int j=-6;j<7;j++){vec2 o=vec2(float(i),float(j));vec4 c=texture2D(u_0,v_t+o*u_c);' +
+        'float w=c.a*exp(-dot(o,o)/9.);s+=c.rgb*w;n+=w;}gl_FragColor=vec4(s/n,1.);}';
+    var fondo = 'attribute vec2 a_v;varying vec2 v_t;void main(){v_t=a_v*.5+.5;gl_Position=vec4(a_v,0.,1.);}';
+    // Los programas se compilan aparte, sin trabar la página: en Windows, el que junta las fotos tarda uno o dos segundos la primera vez. «listo» dice si ya se puede dibujar.
+    // Por eso «junto» se llama desde un solo lugar y las orillas van en un ciclo: Windows hace una copia por cada llamada, y con cuatro tardaba de 6 a 8 segundos.
+    var aparte = gl.getExtension('KHR_parallel_shader_compile'), porVer = [];
+    function programa(v, f, nombres) {
+        var p = gl.createProgram(), u = { p: p }, partes = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].map(function(x) {
+            var s = gl.createShader(x[0]); gl.shaderSource(s, x[1]); gl.compileShader(s); gl.attachShader(p, s); return s;
+        });
+        gl.bindAttribLocation(p, 0, 'a_v'); gl.linkProgram(p); porVer.push({ u: u, partes: partes, nombres: nombres.split(' ') });
+        return u;
+    }
+    function revisa() {
+        porVer.forEach(function(x) {
+            if (!gl.getProgramParameter(x.u.p, gl.LINK_STATUS)) throw new Error(x.partes.map(function(s) { return gl.getShaderInfoLog(s); }).join(' ') + gl.getProgramInfoLog(x.u.p));
+            x.partes.forEach(function(s) { gl.deleteShader(s); }); x.nombres.forEach(function(n) { x.u[n] = gl.getUniformLocation(x.u.p, n); });
+        });
+        porVer = [];
+    }
+    this.listo = function() {
+        if (aparte && !porVer.every(function(x) { return gl.getProgramParameter(x.u.p, aparte.COMPLETION_STATUS_KHR); })) return false;
+        revisa(); return true;
+    };
+    var u = programa(vert, frag, 'u_m u_r u_k u_0 u_1 u_2 u_dos u_quieta u_alto u_tapa u_techo u_piso u_cielo u_vidrio u_copia u_px u_q u_f'), j = programa(fondo, une, 'u_0 u_1 u_g u_s u_t u_v u_e u_r u_k u_q u_h u_ca u_cb'), jc = programa(fondo, compara, 'u_0 u_1 u_c'), jr = programa(fondo, riega, 'u_0 u_c u_g'),
+        jp = programa(fondo, 'precision mediump float;uniform sampler2D u_0;varying vec2 v_t;void main(){gl_FragColor=texture2D(u_0,v_t);}', 'u_0');
+    var hoja = gl.createBuffer(), todas = [], mesas = [], chicas = [], hondo, ancho = 0, alto = 0, tono = [1, 1, 1], liso = [1, 1, 1, 0, 0, 0, 0, 0, 0];
+    gl.bindBuffer(gl.ARRAY_BUFFER, hoja); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    function suave(a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
+
+    // Por dónde se ve hacia afuera desde una foto, en longitud y latitud: 128, 128 si ese rumbo cae en un vidrio; si no, a cuántas casillas queda el más cercano, hasta 8; 0 si no hay.
+    // La casilla de la orilla no cuenta como vidrio, porque trae pegado el filo de la barra.
+    function ventanas(x, y, t) {
+        var W = 1024, H = 512, m = new Uint8Array(W * H * 2), hay = new Uint8Array(W * H), orilla = [], i, j, k, v, c;
+        for (i = 0; i < t.length; i += 3) {
+            var X = [0, 1, 2].map(function(n) { return x[t[i + n]] / 65535 * W; }), Y = [0, 1, 2].map(function(n) { return y[t[i + n]] / 65535 * H; });
+            for (j = Math.max(0, Math.ceil(Math.min.apply(0, Y) - .5)); j < H && j + .5 <= Math.max.apply(0, Y); j++) {
+                var a = 1e9, b = -1e9;
+                for (k = 0; k < 3; k++) { v = (k + 1) % 3; if ((Y[k] <= j + .5) !== (Y[v] <= j + .5)) { c = X[k] + (X[v] - X[k]) * (j + .5 - Y[k]) / (Y[v] - Y[k]); a = Math.min(a, c); b = Math.max(b, c); } }
+                for (k = Math.max(0, Math.ceil(a - .5)); k < W && k + .5 <= b; k++) hay[j * W + k] = 1;
+            }
+        }
+        for (j = 1; j < H - 1; j++) for (k = 0; k < W; k++) {
+            c = j * W; i = c + (k + 1) % W; v = c + (k + W - 1) % W;
+            if (hay[c + k] && hay[i] && hay[v] && hay[i - W] && hay[i + W] && hay[v - W] && hay[v + W] && hay[c + k - W] && hay[c + k + W]) { m[(c + k) * 2] = m[(c + k) * 2 + 1] = 128; orilla.push(k, j); }
+        }
+        for (var paso = 0; paso < 8; paso++) {
+            var sigue = [];
+            for (i = 0; i < orilla.length; i += 2) {
+                k = orilla[i]; j = orilla[i + 1]; c = (j * W + k) * 2; var dx = m[c] - 128, dy = m[c + 1] - 128;
+                for (var p = -1; p < 2; p++) for (var q = -1; q < 2; q++) {
+                    if (j + q < 0 || j + q >= H || !p && !q) continue;
+                    var n = ((j + q) * W + (k + p & W - 1)) * 2, ex = dx - p, ey = dy - q, r = ex * ex + ey * ey;
+                    if (r <= 64 && (!m[n] || r < (m[n] - 128) * (m[n] - 128) + (m[n + 1] - 128) * (m[n + 1] - 128))) { m[n] = ex + 128; m[n + 1] = ey + 128; sigue.push(k + p & W - 1, j + q); }
+                }
+            }
+            orilla = sigue;
+        }
+        var g = gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, g); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        [[gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST]].forEach(function(x) { gl.texParameteri(gl.TEXTURE_2D, x[0], x[1]); });
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE_ALPHA, W, H, 0, gl.LUMINANCE_ALPHA, gl.UNSIGNED_BYTE, m); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.activeTexture(gl.TEXTURE0);
+        return g;
+    }
+    // datos: 3, vértices, triángulos, cuántos de los últimos son vidrio, de dónde se copian piso y techo; luego longitudes, latitudes, 1/distancia y las esquinas de cada triángulo.
+    // Al final: cuántos planos de vidrio hay, desde dónde y a qué escala se copia el techo; y de cada plano, sus triángulos, el plano y a cuántos cm quedan el piso de allá, lo de enfrente y el techo de allá.
+    this.forma = function(datos) {
+        var h = new Uint16Array(datos, 0, 4), nv = h[1], a = new Uint16Array(datos, 16, nv * 3), v = new Uint16Array(nv * 4), i;
+        for (i = 0; i < nv; i++) { v[i * 4] = a[i]; v[i * 4 + 1] = a[nv + i]; v[i * 4 + 2] = a[2 * nv + i]; }
+        var f = { v: gl.createBuffer(), i: gl.createBuffer(), n: (h[2] - h[3]) * 3, copia: Array.from(new Int16Array(datos, 8, 4), function(x) { return x / 16384; }) };
+        gl.bindBuffer(gl.ARRAY_BUFFER, f.v); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
+        var t = new Uint16Array(datos, 16 + nv * 6, h[2] * 3), fin = 16 + nv * 6 + h[2] * 6, r = datos.byteLength > fin + 7 ? new Int16Array(datos, fin) : [0, 0, 0, 0], k = f.n * 2;
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, f.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, t, gl.STATIC_DRAW);
+        f.techo = r[1] / 16384; f.escala = r[2] / 16384 || 1; f.planos = [];
+        for (i = 0; i < r[0]; i++) { var x = r.subarray(4 + i * 7, 11 + i * 7); f.planos.push({ desde: k, n: x[0] * 3, q: [x[1] / 4096, x[2] / 4096, x[3] / 4096], f: [x[4] / 100, x[5] === 32767 ? -1 : x[5] / 100, x[6] / 100] }); k += x[0] * 6; }
+        if (f.planos.length) f.fuera = ventanas(a.subarray(0, nv), a.subarray(nv, 2 * nv), t.subarray(f.n));
+        return f;
+    };
+    this.suelta = function(f) { gl.deleteBuffer(f.v); gl.deleteBuffer(f.i); if (f.fuera) gl.deleteTexture(f.fuera); };
+    // Para fundir una foto en otra sin caminar basta un cuerpo en el infinito; en caras chicas, porque las que rodean a la cámara se dibujan mal.
+    this.lejos = (function(yo) {
+        var x = [], y = [], t = [], i, k, n;
+        for (k = 0; k < 9; k++) for (i = 0; i < 17; i++) { x.push(Math.min(65535, i * 4096)); y.push(Math.min(65535, k * 8192)); if (k < 8 && i < 16) { n = k * 17 + i; t.push(n, n + 1, n + 17, n + 1, n + 18, n + 17); } }
+        return yo.forma(new Uint16Array([3, x.length, t.length / 3, 0, 0, 0, 0, 0].concat(x, y, x.map(function() { return 0; }), t)).buffer);
+    })(this);
+    var lejos = this.lejos;
+    this.gl = gl;
+    this.tono = function(t) { tono = t || [1, 1, 1]; };
+    this.guarda = function() { todas.splice(0).forEach(function(m) { gl.deleteTexture(m.t); gl.deleteFramebuffer(m.f); }); gl.deleteRenderbuffer(hondo || null); mesas = []; chicas = []; hondo = null; ancho = alto = 0; };
+    var guarda = this.guarda;
+    function prepara(w, h, chica) {
+        if (porVer.length) revisa();
+        if (w === ancho && h === alto && (!chica || mesas[2])) return;
+        guarda(); ancho = w; alto = h; hondo = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, hondo); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+        function pon(w, h, fondo, parejo) {
+            var m = { t: gl.createTexture(), f: gl.createFramebuffer(), w: w, h: h }; todas.push(m); gl.bindTexture(gl.TEXTURE_2D, m.t);
+            [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, parejo ? gl.LINEAR : gl.NEAREST], [gl.TEXTURE_MAG_FILTER, parejo ? gl.LINEAR : gl.NEAREST]].forEach(function(x) { gl.texParameteri(gl.TEXTURE_2D, x[0], x[1]); });
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, m.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, m.t, 0); if (fondo) gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, hondo);
+            if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('mesa');
+            return m;
+        }
+        mesas = [pon(w, h, true), pon(w, h, true)]; if (chica) mesas.push(pon(w, h, false, true)); var c = 32 / Math.max(w, h); w = Math.max(4, Math.round(w * c)); h = Math.max(4, Math.round(h * c)); chicas = [pon(w, h, false, true), pon(w, h, false, true)];
+    }
+    // vista: rumbo y alto en radianes en el mundo (rumbo antihorario desde +x) y campo de lado; lugar: la cámara en el mundo
+    // punto: { tex, tex2, forma, centro, rumbo, vaov }
+    function dibuja(mesa, e, vista, lugar, w, h, tapa, conFondo) {
+        var g = e.rumbo - vista.rumbo, f = vista.alto, sg = Math.sin(g), cg = Math.cos(g), sf = Math.sin(f), cf = Math.cos(f), sr = Math.sin(e.rumbo), cr = Math.cos(e.rumbo), k = 1 / Math.tan(vista.campo / 2);
+        var x = lugar[0] - e.centro[0], y = lugar[1] - e.centro[1], z = lugar[2] - e.centro[2];
+        gl.bindFramebuffer(gl.FRAMEBUFFER, mesa.f); gl.viewport(0, 0, w, h); gl.useProgram(u.p); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.uniform1i(u.u_0, 0); gl.uniform1i(u.u_1, 1); gl.uniform2f(u.u_k, k, k * vista.lado);
+        gl.uniformMatrix3fv(u.u_r, false, [cg, -sg * sf, sg * cf, 0, cf, sf, -sg, -cg * sf, cg * cf]);
+        gl.uniform1f(u.u_alto, e.vaov); if (tapa.length) gl.uniform2fv(u.u_tapa, tapa); else gl.uniform2f(u.u_tapa, tapa, e.forma.techo ? .9717 - (.9717 - e.forma.techo) * (.9717 - tapa) / .0167 : tapa); gl.uniform1f(u.u_techo, e.forma.escala); gl.uniformMatrix3fv(u.u_piso, false, e.piso || liso); gl.uniformMatrix3fv(u.u_cielo, false, e.techo || liso); gl.uniform4fv(u.u_copia, e.forma.copia); gl.uniform1i(u.u_dos, e.tex2 ? 1 : 0); gl.uniform1f(u.u_px, .15 * 2 / k / w);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, e.tex2 || e.tex); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, e.tex);
+        function pon(f) { gl.bindBuffer(gl.ARRAY_BUFFER, f.v); gl.vertexAttribPointer(0, 3, gl.UNSIGNED_SHORT, true, 8, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, f.i); }
+        // Atrás de todo va la misma foto sin moverse, para que nunca quede un pedazo negro.
+        if (conFondo) { pon(lejos); gl.disable(gl.DEPTH_TEST); gl.uniform1i(u.u_quieta, 1); gl.uniform1f(u.u_vidrio, 0); gl.uniform3f(u.u_m, 0, 0, 0); gl.drawElements(gl.TRIANGLES, lejos.n, gl.UNSIGNED_SHORT, 0); }
+        pon(e.forma);
+        gl.enable(gl.DEPTH_TEST); gl.uniform1i(u.u_quieta, 0); gl.uniform3f(u.u_m, x * sr - y * cr, z, x * cr + y * sr);
+        gl.uniform1f(u.u_vidrio, 0); gl.drawElements(gl.TRIANGLES, e.forma.n, gl.UNSIGNED_SHORT, 0);
+        if (!e.forma.planos.length) return;
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, e.forma.fuera); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.u_2, 2); gl.uniform1f(u.u_vidrio, 2);
+        gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -4); // En la orilla que comparten, el vidrio le gana a su barra.
+        e.forma.planos.forEach(function(p) { gl.uniform3fv(u.u_q, p.q); gl.uniform3fv(u.u_f, p.f); gl.drawElements(gl.TRIANGLES, p.n, gl.UNSIGNED_SHORT, p.desde); });
+        gl.disable(gl.POLYGON_OFFSET_FILL);
+    }
+    function empieza() {
+        gl.enableVertexAttribArray(0); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW); gl.disable(gl.BLEND); gl.depthFunc(gl.LEQUAL); gl.depthMask(true);
+    }
+    function termina() { gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); }
+    // El color medio del cielo de una foto, mirando hacia arriba en cuatro rumbos desde su centro; el cuarto dato es 1 si está a cielo abierto (por una ventana o una puerta no cuenta).
+    this.cielo = function(e) {
+        if (e.cielo) return e.cielo;
+        var L = 24, p = new Uint8Array(L * L * 4), s = [0, 0, 0, 0], n = 0, de = 0; prepara(Math.max(ancho, L), Math.max(alto, L)); empieza();
+        for (var k = 0; k < 4; k++) {
+            dibuja(mesas[0], e, { rumbo: k * Math.PI / 2, alto: .65, campo: 1.4, lado: 1 }, e.centro, L, L, .955); gl.readPixels(0, 0, L, L, gl.RGBA, gl.UNSIGNED_BYTE, p);
+            for (var i = 0; i < p.length; i += 4) if (Math.atan(((i / 4 / L | 0) + .5 - L / 2) / (L / 2) * Math.tan(.7)) > -.4) { de++; if (p[i + 3] === 84) { for (var c = 0; c < 3; c++) s[c] += p[i + c] / 255; n++; } }
+        }
+        termina(); return e.cielo = n > .25 * de ? [s[0] / n, s[1] / n, s[2] / n, 1] : [0, 0, 0, 0];
+    };
+    // Cuánto hay que aclarar u oscurecer el piso y el techo copiados, en general y de un lado a otro, para que en su orilla sigan el tono de la foto: se mira derecho hacia abajo y hacia arriba, sin copia y con copia.
+    this.piso = function(e) {
+        if (e.piso) return;
+        function mide(arriba) {
+            var L = 32, b = arriba && e.forma.techo || .955, r0 = Math.sqrt(1 - b * b) / b, k = 1.36 * r0, p = new Uint8Array(L * L * 4), q = new Uint8Array(L * L * 4), v = { rumbo: e.rumbo, alto: arriba ? Math.PI / 2 : -Math.PI / 2, campo: 2 * Math.atan(k), lado: 1 }, S = [], i, c, g = [0, 0, 0, 0, 0, 0, 0, 0, 0], n = 0, z = arriba ? -1 : 1;
+            prepara(Math.max(ancho, L), Math.max(alto, L)); empieza();
+            dibuja(mesas[0], e, v, e.centro, L, L, [2, 2]); gl.readPixels(0, 0, L, L, gl.RGBA, gl.UNSIGNED_BYTE, p); b = 1 / Math.sqrt(1 + 2.4 * r0 * r0); dibuja(mesas[0], e, v, e.centro, L, L, [b, b]); gl.readPixels(0, 0, L, L, gl.RGBA, gl.UNSIGNED_BYTE, q); termina();
+            for (i = 0; i < 8; i++) S.push([0, 0, 0, 0, 0, 0]);
+            for (i = 0; i < L * L; i++) {
+                var x = ((i % L) + .5) / L * 2 - 1, y = ((i / L | 0) + .5) / L * 2 - 1, r = Math.hypot(x, y) * k / r0; if (r < 1.05 || r > 1.32 || !p[i * 4 + 3]) continue;
+                var o = S[Math.floor((Math.atan2(y, x) / Math.PI + 1) * 4) & 7]; for (c = 0; c < 3; c++) { o[c] += p[i * 4 + c] + 4; o[3 + c] += q[i * 4 + c] + 4; }
+            }
+            S.forEach(function(o, i) { if (!o[0]) return; n++; var a = ((i + .5) / 4 - 1) * Math.PI, f = .7 / 1.185 / r0; for (c = 0; c < 3; c++) { var r = Math.max(.7, Math.min(1.4, o[c] / o[3 + c])); g[c] += r; g[3 + c] += f * r * Math.cos(a); g[6 + c] += f * z * r * Math.sin(a); } });
+            return n > 5 ? g.map(function(v) { return v / n; }) : liso;
+        }
+        e.techo = mide(true); e.piso = mide(false);
+    };
+    // Compara el color de lo que las dos fotos ven igual, desde unos lugares del camino. Con eso una se acerca al tono de la otra, como el ojo al cambiar de cuarto.
+    this.mide = function(de, a, momentos, ve) {
+        var n = 0, s = [0, 0, 0], L = momentos.lado || 48, p = new Uint8Array(L * L * 4), q = new Uint8Array(L * L * 4);
+        prepara(Math.max(ancho, L), Math.max(alto, L)); empieza();
+        momentos.forEach(function(m) {
+            dibuja(mesas[0], de, m.vista, m.lugar, L, L, .955); gl.readPixels(0, 0, L, L, gl.RGBA, gl.UNSIGNED_BYTE, p);
+            dibuja(mesas[1], a, m.vista, m.lugar, L, L, .955); gl.readPixels(0, 0, L, L, gl.RGBA, gl.UNSIGNED_BYTE, q);
+            if (ve) ve(p, q, m);
+            for (var i = 0; i < p.length; i += 4) {
+                var x = p[i + 3], y = q[i + 3]; if (!x || !y || x > 84 || y > 84) continue;
+                var lp = p[i] + p[i + 1] + p[i + 2], lq = q[i] + q[i + 1] + q[i + 2];
+                if (Math.abs(x - y) > 2 || lp < 36 || lq < 36 || lp > 735 || lq > 735) continue;
+                for (var c = 0; c < 3; c++) s[c] += Math.max(-1.6, Math.min(1.6, Math.log((q[i + c] + 6) * (261 - p[i + c]) / ((p[i + c] + 6) * (261 - q[i + c]))))); n++;
+            }
+        });
+        termina(); var fuerza = Math.min(1, n / 400);
+        tono = s.map(function(v) { return n ? Math.exp(Math.max(-1, Math.min(1, v / n)) * fuerza) : 1; });
+        return { tono: tono, n: n };
+    };
+    // vista: campo de lado y desde dónde se ve cada foto, { rumbo, alto, lugar }; casi siempre es el mismo lugar. s: cuánto del camino va, de 0 a 1.
+    // Sin «a», solo se ve la de salida: la otra foto aún no llega. Con «k» se funden parejo: se brinca un tramo que ninguna de las dos alcanza a ver.
+    this.pinta = function(de, a, vista, s, escala, k) {
+        var W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, w = Math.round(W * (escala || 1)), h = Math.round(H * (escala || 1)), junto = k === undefined, e = junto ? suave(0, 1, s) : k;
+        var ca = this.cielo(de), cb = this.cielo(a || de); this.piso(de); if (a) this.piso(a);
+        var tapa = .9717 - .0167 * suave(0, .12, s) * suave(1, .88, s); prepara(w, h, w < W); empieza();
+        function va(mesa, foto, x, conFondo) { dibuja(mesa, foto, { rumbo: x.rumbo, alto: x.alto, campo: vista.campo, lado: W / H }, x.lugar, w, h, tapa, conFondo); }
+        va(mesas[0], de, vista.de, true); if (a) va(mesas[1], a, vista.a, true); termina();
+        // Primero el mapa de tono, en las mesas chicas. Cuando se brinca un tramo no hay qué comparar y va parejo.
+        var q = tono.map(function(v) { return Math.max(0, Math.min(1, Math.log(v) / Math.LN2 / 4 + .5)); }), m = chicas[1];
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mesas[a ? 1 : 0].t); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, mesas[0].t);
+        gl.bindBuffer(gl.ARRAY_BUFFER, hoja); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.viewport(0, 0, m.w, m.h);
+        if (junto && a) {
+            gl.bindFramebuffer(gl.FRAMEBUFFER, chicas[0].f); gl.useProgram(jc.p); gl.uniform1i(jc.u_0, 0); gl.uniform1i(jc.u_1, 1); gl.uniform2f(jc.u_c, 1 / m.w, 1 / m.h); gl.drawArrays(gl.TRIANGLES, 0, 3);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, m.f); gl.bindTexture(gl.TEXTURE_2D, chicas[0].t); gl.useProgram(jr.p); gl.uniform1i(jr.u_0, 0); gl.uniform2f(jr.u_c, 1 / m.w, 1 / m.h); gl.uniform3fv(jr.u_g, q); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindTexture(gl.TEXTURE_2D, mesas[0].t);
+        } else { gl.bindFramebuffer(gl.FRAMEBUFFER, m.f); gl.clearColor(q[0], q[1], q[2], 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, m.t); gl.activeTexture(gl.TEXTURE0); gl.bindFramebuffer(gl.FRAMEBUFFER, w < W ? mesas[2].f : null); gl.viewport(0, 0, w, h);
+        gl.useProgram(j.p); gl.uniform1i(j.u_0, 0); gl.uniform1i(j.u_1, 1); gl.uniform1f(j.u_k, junto ? -1 : k);
+        gl.uniform4f(j.u_t, suave(.02, .28, s), suave(.3, .7, s), suave(.72, .97, s), suave(.9, 1, s)); gl.uniform3f(j.u_e, suave(.08, .42, s), suave(.58, .92, s), suave(.06, .34, s)); gl.uniform4f(j.u_v, suave(0, .04, s), suave(1, .96, s), 0, 0); gl.uniform2f(j.u_r, .012 * Math.max(W, H) / W, .012 * Math.max(W, H) / H); gl.uniform2f(j.u_q, suave(0, .1, s), 1 - suave(.9, 1, s)); gl.uniform4f(j.u_h, Math.tan(vista.campo / 2), Math.tan(vista.campo / 2) * H / W, Math.cos(vista.de.alto), Math.sin(vista.de.alto)); gl.uniform4fv(j.u_ca, ca); gl.uniform4fv(j.u_cb, cb);
+        gl.uniform1f(j.u_s, e); gl.uniform1i(j.u_g, 2);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        if (w < W) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.bindTexture(gl.TEXTURE_2D, mesas[2].t); gl.useProgram(jp.p); gl.uniform1i(jp.u_0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    };
+}
+
+// La caminata: por dónde va la cámara, a qué paso y hacia dónde mira en cada momento. Ángulos en radianes.
+// ruta: [x, y, piso] del punto de salida al de llegada; desde y hasta: { rumbo, alto } de la mirada al salir y al llegar
+// corte: de qué parte a qué parte del camino se brinca, porque ninguna de las dos fotos lo alcanza a ver. La cámara no se detiene: una foto se funde en la otra.
+function Caminata(ruta, desde, hasta, corte) {
+    var OJOS = 1.55, V = 2 * Math.PI, P = [], S = [0], i, k;
+    function suave(x) { x = Math.max(0, Math.min(1, x)); return x * x * x * (x * (x * 6 - 15) + 10); }
+    function corto(a) { return a - V * Math.round(a / V); }
+    // curva por los puntos de la ruta (Catmull-Rom), cada 6 cm
+    var n = ruta.length, Q = [ruta[0].map(function(v, c) { return 2 * v - ruta[1][c]; })].concat(ruta, [ruta[n - 1].map(function(v, c) { return 2 * v - ruta[n - 2][c]; })]);
+    for (i = 1; i < n; i++) {
+        var a = Q[i - 1], b = Q[i], d = Q[i + 1], e = Q[i + 2], t = [0], pares = [[a, b], [b, d], [d, e]];
+        pares.forEach(function(x) { t.push(t[t.length - 1] + Math.sqrt(Math.max(Math.hypot(x[1][0] - x[0][0], x[1][1] - x[0][1], x[1][2] - x[0][2]), 1e-6))); });
+        var m = Math.max(2, Math.round(Math.hypot(d[0] - b[0], d[1] - b[1], d[2] - b[2]) / .06));
+        for (k = i === 1 ? 0 : 1; k <= m; k++) {
+            var u = t[1] + (t[2] - t[1]) * k / m, mez = function(x, y, t0, t1) { return x.map(function(v, c) { return ((t1 - u) * v + (u - t0) * y[c]) / (t1 - t0); }); };
+            var A1 = mez(a, b, t[0], t[1]), A2 = mez(b, d, t[1], t[2]), A3 = mez(d, e, t[2], t[3]); P.push(mez(mez(A1, A2, t[0], t[2]), mez(A2, A3, t[1], t[3]), t[1], t[2]));
+        }
+    }
+    for (i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]));
+    var L = S[S.length - 1];
+    function en(s) {
+        s = Math.max(0, Math.min(L, s)); var a = 0, b = S.length - 1; while (b - a > 1) { var c = (a + b) >> 1; if (S[c] <= s) a = c; else b = c; }
+        var f = (s - S[a]) / Math.max(S[b] - S[a], 1e-9); return P[a].map(function(v, c) { return v + (P[b][c] - v) * f; });
+    }
+    // hacia dónde camina: a un metro adelante
+    function rumboEn(s) { var a = en(Math.min(s, L - .35)), b = en(Math.min(Math.min(s, L - .35) + 1, L)); return Math.atan2(b[1] - a[1], b[0] - a[0]); }
+    function altoEn(s) { var a = en(s - .6), b = en(s + .9), h = Math.hypot(b[0] - a[0], b[1] - a[1]); return Math.max(-.36, Math.min(.24, .55 * Math.atan2(b[2] - a[2], Math.max(h, .3)))); }
+    var g0 = corto(desde.rumbo - rumboEn(0)), g1 = corto(hasta.rumbo - rumboEn(L)), t0 = Math.max(.45, Math.min(1.3, Math.abs(g0) / 1.7)), t1 = Math.max(.6, Math.min(1.7, Math.abs(g1) / 1.25));
+    var antes = Math.max(0, t0 - .6), anda = Math.min(4.6, 1 + .3 * L), T = antes + anda + Math.max(0, t1 - .7), rampa = Math.min(.42, .55 / anda), N = 96, R = [], A = [];
+    // el paso: arranca y frena suave, y en medio va parejo
+    function avance(t) {
+        var x = Math.max(0, Math.min(1, (t - antes) / anda)), r = rampa, v = 1 / (1 - r), y = Math.min(x, 1 - x), s = y < r ? v * (y / 2 - r / (2 * Math.PI) * Math.sin(Math.PI * y / r)) : v * (y - r / 2);
+        return x > .5 ? 1 - s : s;
+    }
+    for (i = 0; i <= N; i++) { var s = avance(T * i / N) * L, r = rumboEn(s); R.push(i ? R[i - 1] + corto(r - R[i - 1]) : r); A.push(altoEn(s)); }
+    function alisa(X, ancho) { var h = Math.max(1, Math.round(ancho / T * N / 2)); return X.map(function(v, i) { var s = 0, p = 0; for (var k = -h; k <= h; k++) { var w = h + 1 - Math.abs(k); s += w * X[Math.max(0, Math.min(N, i + k))]; p += w; } return s / p; }); }
+    R = alisa(alisa(R, .5), .5); A = alisa(alisa(A, .6), .6);
+    g0 = corto(desde.rumbo - R[0]); g1 = corto(hasta.rumbo - R[N]);
+    function cuando(s) { var a = 0, b = T; for (var i = 0; i < 30; i++) { var c = (a + b) / 2; if (avance(c) < s) a = c; else b = c; } return a; }
+    var MEDIO = .3, deja = corte && cuando(corte[0]), brinca = corte ? cuando(corte[1]) - deja : 0;
+    var ritmo = corte ? 1.4 : 1; // Al brincar un tramo se anda más despacio, para que el fundido se lea como avance.
+    this.dura = (T - brinca) * ritmo; this.largo = L;
+    var suelto = null; // Si la persona toma la vista a medio camino, ya no se le gira sola al llegar.
+    function esta(t, libre) {
+        t = Math.max(0, Math.min(T, t)); var x = t / T * N, a = Math.min(N - 1, Math.floor(x)), f = x - a, c0 = 1 - suave(t / t0), c1 = libre ? suelto === null ? suelto = suave((t - T + t1) / t1) : suelto : suave((t - T + t1) / t1), av = avance(t), p = en(av * L);
+        return { lugar: [p[0], p[1], p[2] + OJOS], s: av, rumbo: R[a] + (R[a + 1] - R[a]) * f + g0 * c0 + g1 * c1, alto: (A[a] + (A[a + 1] - A[a]) * f) * (1 - c0) * (1 - c1) + desde.alto * c0 + hasta.alto * c1 };
+    }
+    // Contesta desde dónde se ve cada foto, qué tanto va (s) y, si se brinca un tramo, cuánto se ha fundido (k).
+    this.en = function(t, libre) {
+        if (!brinca) { var q = esta(t, libre); return { de: q, a: q, s: q.s }; }
+        t /= ritmo;
+        var k = suave((t - deja + MEDIO) / (2 * MEDIO)), de = esta(Math.min(t, deja + MEDIO)), a = esta(t + brinca, libre);
+        return { de: de, a: a, s: k < .5 ? de.s : a.s, k: k };
+    };
+}
+</script>
+<script>
 (() => {
   'use strict';
   const { puntos, inicio, archivo, precargar, vistas, conservarHash } = recorrido;
@@ -4958,21 +5340,45 @@ return {
     const m = miras[desde ? desde + '>' + p.id : p.id];
     return Array.isArray(m) ? m[versionPara(p) === 'vacia' ? 0 : 1] : m;
   }
+  // Dónde está cada punto en la casa: x, y y altura de los ojos, en metros, y hacia dónde mira el cero de su foto, en grados.
+  const centros = {
+    O01: [1.63,-33.77,0.49,9.22], O02: [1.63,-29.71,1.56,23.98], O03: [2.58,-25.65,1.56,3.68], O04: [5.1,-24.66,1.56,178.9],
+    O05: [4.9,-26.74,1.56,0], O06: [7.03,-20.89,1.56,180.2], O07: [7.13,-26.04,1.56,308.7], O08: [6.83,-15.84,1.56,276.2],
+    O09: [5.15,-14.46,1.56,156.84], O10: [2.77,-21.09,1.46,353.3], O11: [2.77,-16.44,1.45,47.06], O12: [5.15,-8.71,2.29,180],
+    O13: [2.58,-9.31,2.29,258.2], O14: [2.38,-6.54,2.29,187.75], O15: [7.82,-11.59,2.29,270.2], O16: [5.15,-6.13,2.29,187.2],
+    O17: [6.24,-2.58,2.29,90.7], O18: [7.82,-7.33,2.29,29.5], O19: [2.18,-2.48,2.17,100.8], O20: [6.44,-32.48,0.31,211.6],
+    O21: [0.7,-24.2,5.35,0], O22: [4.2,-26,5.35,270], O23: [8.6,-26.6,5.5,358.75]
+  };
+  // Por dónde se camina entre dos puntos: x, y y altura del piso. De regreso es la misma. «rodeos»: las que cambian cuando hay muebles.
+  const rutas = {
+    'O01>O02': [[1.63,-33.77,-1.06],[1.63,-33.36,-1.05],[1.62,-33.01,-0.97],[1.62,-31.74,-0.53],[1.63,-30.42,-0.05],[1.63,-30.11,0.01],[1.63,-29.71,0.01]],
+    'O01>O20': [[1.63,-33.77,-1.06],[2.75,-33.68,-1.07],[3.05,-33.63,-1.12],[3.46,-33.64,-1.22],[3.75,-33.57,-1.24],[4.82,-33.21,-1.24],[6.44,-32.48,-1.24]],
+    'O02>O03': [[1.63,-29.71,0.01],[1.99,-28.59,0.01],[2.27,-27.14,0.01],[2.58,-25.65,0.01]],
+    'O03>O04': [[2.58,-25.65,0.01],[3.84,-25.22,0.01],[5.1,-24.66,0.01]],
+    'O04>O05': [[5.1,-24.66,0.01],[4.9,-26.27,0.01],[4.9,-26.74,0.01]],
+    'O04>O06': [[5.1,-24.66,0.01],[5.13,-23.54,0.01],[5.19,-23.25,0.01],[6.08,-22.01,0.01],[7.03,-20.89,0.01]],
+    'O06>O07': [[7.03,-20.89,0.01],[6.9,-22,0.01],[6.68,-23.14,0.01],[6.67,-23.9,0.01],[6.7,-24.25,0.01],[7.04,-25.09,0.01],[7.13,-26.04,0.01]],
+    'O06>O08': [[7.03,-20.89,0.01],[6.99,-19.13,0.01],[6.87,-17.06,0.01],[6.83,-15.84,0.01]],
+    'O06>O10': [[7.03,-20.89,0.01],[5.66,-20.93,0.01],[4.5,-21,0.01],[3.64,-21.06,-0.1],[2.77,-21.09,-0.09]],
+    'O08>O09': [[6.83,-15.84,0.01],[5.97,-15.1,0.01],[5.15,-14.46,0.01]],
+    'O08>O11': [[6.83,-15.84,0.01],[5.32,-16.01,0.01],[4.38,-16.19,0],[3.63,-16.32,-0.11],[2.77,-16.44,-0.1]],
+    'O09>O12': [[5.15,-14.46,0.01],[5.15,-13.95,0.02],[5.16,-13.64,0.07],[5.16,-13.34,0.21],[5.16,-12.63,0.62],[5.16,-12.27,0.72],[5.16,-10.49,0.74],[5.15,-8.71,0.74]],
+    'O10>O11': [[2.77,-21.09,-0.09],[2.77,-19.93,-0.1],[2.77,-18.77,-0.1],[2.77,-17.6,-0.11],[2.77,-16.44,-0.1]],
+    'O11>O21': [[2.77,-16.44,-0.1],[1.75,-16.7,-0.11],[1.14,-16.96,-0.12],[0.87,-17.18,-0.09],[0.79,-17.31,-0.05],[0.72,-17.55,0.04],[0.67,-17.9,0.22],[0.66,-18.35,0.5],[0.69,-19.31,1.13],[0.72,-20.27,1.77],[0.72,-21.58,2.64],[0.72,-22.89,3.48],[0.72,-23.24,3.67],[0.72,-23.54,3.77],[0.71,-23.8,3.81],[0.7,-24.2,3.8]],
+    'O12>O13': [[5.15,-8.71,0.74],[4.62,-8.52,0.74],[4.26,-8.53,0.74],[3.78,-8.73,0.74],[2.58,-9.31,0.74]],
+    'O12>O15': [[5.15,-8.71,0.74],[5.3,-10.07,0.74],[5.44,-10.71,0.74],[5.55,-10.94,0.74],[5.67,-11.03,0.74],[5.81,-11.09,0.74],[7.82,-11.59,0.74]],
+    'O12>O16': [[5.15,-8.71,0.74],[5.16,-7.42,0.74],[5.15,-6.13,0.74]],
+    'O13>O14': [[2.58,-9.31,0.74],[2.28,-8.05,0.74],[2.23,-7.64,0.74],[2.23,-6.97,0.74],[2.27,-6.77,0.74],[2.38,-6.54,0.74]],
+    'O16>O17': [[5.15,-6.13,0.74],[5.27,-5.18,0.74],[5.46,-4.39,0.74],[5.74,-3.63,0.74],[6.24,-2.58,0.74]],
+    'O16>O18': [[5.15,-6.13,0.74],[5.46,-7.05,0.74],[5.54,-7.18,0.74],[5.7,-7.3,0.74],[5.94,-7.37,0.74],[6.45,-7.41,0.74],[7.82,-7.33,0.74]],
+    'O17>O19': [[6.24,-2.58,0.74],[4.77,-2.53,0.74],[3.8,-2.49,0.62],[2.18,-2.48,0.62]],
+    'O21>O22': [[0.7,-24.2,3.8],[0.75,-24.34,3.8],[0.81,-24.8,3.8],[0.88,-24.93,3.8],[1,-25.02,3.8],[3.01,-25.56,3.8],[4.2,-26,3.8]],
+    'O22>O23': [[4.2,-26,3.8],[5.16,-25.96,3.8],[5.86,-25.88,3.8],[6.56,-25.74,3.8],[7.48,-25.48,3.81],[7.68,-25.44,3.84],[7.88,-25.45,3.89],[8.06,-25.52,3.93],[8.2,-25.67,3.95],[8.46,-26.33,3.95],[8.6,-26.6,3.95]]
+  };
+  const rodeos = {};
+  // Tramos que ninguna de las dos fotos alcanza a ver: de qué parte a qué parte del camino se brinca, con un fundido. De regreso es el mismo al revés, salvo que traiga el suyo; 0: en ese sentido no hace falta.
+  const cortes = { 'O11>O21': [0.14,0.84], 'O22>O23': [0.28,0.74], 'O23>O22': [0.08,0.56], 'O06>O04': [0.26,0.7], 'O06>O07': [0.36,0.68], 'O04>O06': 0, 'O07>O06': [0.1,0.42] };
   const fase = nombre => { cuerpo.dataset.fase = nombre; };
-
-  function animar(ms, pintar) {
-    if (quieto.matches) { pintar(1); return Promise.resolve(); }
-    return new Promise(fin => {
-      const inicio = performance.now();
-      function cuadro(t) {
-        const k = quieto.matches ? 1 : limitar((t - inicio) / ms, 0, 1);
-        pintar(k < .5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2);
-        if (k < 1) requestAnimationFrame(cuadro);
-        else fin();
-      }
-      requestAnimationFrame(cuadro);
-    });
-  }
 
   function anillo(div, salto) {
     const destino = porId.get(salto.a);
@@ -5080,9 +5486,12 @@ return {
     }
     return elegido;
   }
+  const adelanta = boton => { const q = porId.get(boton.dataset.destino); alistar(q, versionPara(q)); };
   pano.addEventListener('pointerdown', e => {
     if (!e.isPrimary || e.button !== 0 || ocupado) { gesto = null; return; }
     gesto = { id:e.pointerId, x:e.clientX, y:e.clientY };
+    const boton = masCercano(e);
+    if (boton) adelanta(boton);
   }, true);
   pano.addEventListener('pointermove', e => {
     if (gesto && Math.hypot(e.clientX-gesto.x, e.clientY-gesto.y) > 8) gesto = null;
@@ -5092,6 +5501,7 @@ return {
         marcado?.classList.remove('cerca');
         nuevo?.classList.add('cerca');
         marcado = nuevo;
+        if (nuevo) adelanta(nuevo);
       }
     }
   }, true);
@@ -5136,10 +5546,241 @@ return {
     el('error').hidden = false;
     if (!viva) { fase('error'); return; }
     if (vista) visor.lookAt(vista[0], vista[1], campoDe(vista[2]), false);
+    visor.setUpdate(false); // La vuelve a dibujar: el paso pudo quedar a la mitad.
+    pintarVersiones(actual);
     cuerpo.dataset.escenaLista = actual.id;
     fase('lista');
     apuntar();
   }
+
+  // ---- El paso de un punto a otro ----
+  // Cada foto va pegada a la forma de su cuarto y la cámara camina por la casa siguiendo una ruta libre de muros y muebles. Si no hay ruta (un salto desde
+  // «Espacios»), si es otra versión del mismo punto o si se pidió menos movimiento, una foto se funde en la otra. La pantalla nunca se va a negro.
+  const RAD = Math.PI / 180;
+  const archivoForma = (p, version) => `formas/${p.id}${version !== 'vacia' && p.variantes ? '-amueblada' : ''}.bin?v=20261225-2`;
+  const formas = new Map();
+  function traerForma(ruta) {
+    if (formas.has(ruta)) return formas.get(ruta);
+    const corta = new AbortController(), tope = setTimeout(() => corta.abort(), 8000); // Con mala señal no se espera más: sin forma, una foto se funde en la otra.
+    formas.set(ruta, fetch(ruta, { signal: corta.signal }).then(r => r.ok ? r.arrayBuffer() : null).then(b => {
+      const h = b && b.byteLength > 16 && new Uint16Array(b, 0, 4);
+      return h && h[0] === 3 && b.byteLength >= 24 + h[1] * 6 + h[2] * 6 ? b : null;
+    }).catch(() => null).then(b => { clearTimeout(tope); if (!b) formas.delete(ruta); return b; }));
+    return formas.get(ruta);
+  }
+  // La foto que sigue se tiene lista desde antes, para que el paso arranque al momento: al quedarse quieta la vista, la de la flecha más al centro; al bajar el dedo, la que se está por picar.
+  // «siguiente»: su ruta; «lista», que contesta true si ya se puede usar, false si la foto no llegó y null si llegó y no se pudo decodificar; la imagen decodificada (im) y, cuando ya está en la gráfica, su textura (foto) y en cuál (gl).
+  let siguiente = {};
+  const suelta = im => im.close ? im.close() : im.removeAttribute('src');
+  async function decodificar(url) {
+    // Chromium decodifica aparte y sube más rápido un mapa de bits; en los demás motores conviene la imagen.
+    if ('userAgentData' in navigator && 'createImageBitmap' in window) return createImageBitmap(await (await fetch(url)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    const im = new Image();
+    im.src = url;
+    await im.decode();
+    return im;
+  }
+  function alistar(p, version) {
+    const ruta = archivo(p, version);
+    if (siguiente.ruta === ruta && (!siguiente.gl || siguiente.gl === visor.getRenderer().contexto())) return siguiente;
+    if (siguiente.foto && siguiente.gl === visor.getRenderer().contexto()) visor.getRenderer().suelta(siguiente.foto);
+    if (siguiente.im) suelta(siguiente.im);
+    const esta = siguiente = { ruta, lista: precargar(ruta).then(async url => {
+      if (!url) return false;
+      const im = await decodificar(url).catch(() => null);
+      if (!im) return null;
+      if (siguiente !== esta) suelta(im); // Ya se escogió otra.
+      else esta.im = im;
+      return true;
+    }).then(llego => {
+      if (!llego && siguiente === esta) siguiente = {}; // Si no llegó, «Reintentar» la vuelve a pedir.
+      return llego;
+    }) };
+    return esta;
+  }
+  function enLaGrafica(esta) {
+    if (!esta.foto) {
+      esta.gl = visor.getRenderer().contexto();
+      esta.foto = visor.getRenderer().sube(esta.im);
+      suelta(esta.im);
+      esta.im = null;
+    }
+    return esta.foto;
+  }
+  // El que dibuja el paso, con las formas que ya están en la gráfica (las últimas cuatro) y el tono de piso, techo y cielo de cada foto. Dura lo que dure la memoria gráfica del visor.
+  let caminador, cuerpos, tonos;
+  function dibujante() {
+    const gl = visor.getRenderer().contexto();
+    if (!caminador || caminador.gl !== gl) { caminador = new Caminador(gl); cuerpos = new Map(); tonos = new Map(); }
+    return caminador;
+  }
+  function cuerpoDe(p, version, datos) {
+    const cam = dibujante(), ruta = archivoForma(p, version), f = cuerpos.get(ruta) || cam.forma(datos);
+    cuerpos.delete(ruta);
+    cuerpos.set(ruta, f);
+    if (cuerpos.size > 4) { const [vieja, x] = cuerpos.entries().next().value; cam.suelta(x); cuerpos.delete(vieja); }
+    return f;
+  }
+  // Ya parado en un punto se dejan listos el dibujo y su forma: así, al picar una flecha, se camina de inmediato.
+  function alistarForma(p, version) {
+    try { dibujante(); visor.getRenderer().sigue(); } catch {}
+    traerForma(archivoForma(p, version)).then(b => setTimeout(() => {
+      if (!b || !viva || paso || ocupado || actual !== p || mostrada !== version || visor.getRenderer().contexto().isContextLost()) return;
+      try { cuerpoDe(p, version, b); } catch { return; }
+      visor.getRenderer().sigue();
+    }, 200));
+  }
+  let previendo;
+  function prever() {
+    clearTimeout(previendo);
+    if (navigator.deviceMemory < 3) return; // Con poca memoria, solo al picar.
+    previendo = setTimeout(async () => {
+      const libre = () => viva && !ocupado && !gesto && !document.hidden && cuerpo.dataset.fase === 'lista' && !visor.getRenderer().contexto().isContextLost();
+      if (!libre()) return;
+      const lejos = f => Math.abs((f.yaw - visor.getYaw() + 540) % 360 - 180), q = porId.get(actual.flechas.reduce((a, b) => lejos(b) < lejos(a) ? b : a).a), v = versionPara(q);
+      const esta = alistar(q, v), [llego, forma] = await Promise.all([esta.lista, traerForma(archivoForma(q, v))]);
+      if (!llego || esta.foto || siguiente !== esta || !libre()) return;
+      try {
+        enLaGrafica(esta);
+        if (forma) cuerpoDe(q, v, forma);
+      } catch {}
+      visor.getRenderer().sigue();
+    }, 450);
+  }
+  function rutaEntre(a, b, version) {
+    const ida = a + '>' + b, vuelta = b + '>' + a, con = version === 'vacia' && mostrada === 'vacia' ? {} : rodeos;
+    return con[ida] || rutas[ida] || (con[vuelta] || rutas[vuelta])?.slice().reverse();
+  }
+  function corteEntre(a, b) {
+    const ida = cortes[a + '>' + b], vuelta = cortes[b + '>' + a];
+    return ida ?? (vuelta && [1 - vuelta[1], 1 - vuelta[0]]);
+  }
+  let paso = null; // El paso que va ahora: lo que el dedo lleva girado y la prisa. Con otro toque se camina más rápido.
+  let dedo = null; // El dedo que se puso después de picar la flecha: mientras no arranca el paso, con él gira el visor; ya caminando, gira el paso.
+  pano.addEventListener('pointerdown', e => { if (ocupado && e.isPrimary) dedo = { id: e.pointerId, x: e.clientX, y: e.clientY, quieto: true, camina: !!paso }; }, true);
+  pano.addEventListener('pointermove', e => {
+    if (!dedo || e.pointerId !== dedo.id) return;
+    const dx = e.clientX - dedo.x, dy = e.clientY - dedo.y, g = campoDe(LENTE) / pano.clientWidth * (e.pointerType === 'mouse' ? 1 : 1.2);
+    if (dedo.quieto && Math.hypot(dx, dy) < 6) return;
+    Object.assign(dedo, { x: e.clientX, y: e.clientY, quieto: false });
+    if (paso) { dedo.camina = true; paso.giro += dx * g; paso.alto += dy * g; paso.libre = true; }
+    else if (viva && dedo.camina) visor.lookAt(visor.getPitch() + dy * g, visor.getYaw() - dx * g, undefined, false); // Ya se llegó y el dedo sigue moviendo la vista.
+  }, true);
+  for (const tipo of ['pointerup', 'pointercancel']) addEventListener(tipo, e => {
+    if (!dedo || e.pointerId !== dedo.id) return;
+    if (paso && dedo.quieto && tipo === 'pointerup') paso.prisa = 2;
+    dedo = null;
+  }, true);
+
+  // Qué tan fino alcanza a dibujar este equipo sin perder fluidez; lo que aprende sirve para los pasos que siguen. Cada nueve cuadros ve el tiempo de en medio: si pasa de 26 ms,
+  // dibuja a 0.7, que todavía iguala el detalle que trae la foto; a la mitad, que ya se nota, solo si aun así pasa de 45. Si bajar no ayuda, el freno es otro (un iPhone que ahorra batería
+  // no pasa de 30 cuadros por segundo): regresa a como estaba y ya no le mueve.
+  const nitidez = { escala: 1, tiempos: [], previo: 0, fija: false };
+  function aprendeNitidez(ms) {
+    if (nitidez.fija || nitidez.tiempos.push(ms) < 9) return;
+    const medio = nitidez.tiempos.sort((a, b) => a - b)[4];
+    nitidez.tiempos = [];
+    if (nitidez.previo && medio > nitidez.previo * .85) { nitidez.escala /= .7; nitidez.fija = true; }
+    else if (medio > (nitidez.escala === 1 ? 26 : 45) && nitidez.escala > .5) { nitidez.escala *= .7; nitidez.previo = medio; }
+    else nitidez.previo = 0;
+  }
+
+  // Lleva la vista a otro punto o a otra versión. Contesta falso si la gráfica no pudo: entonces la escena se carga de nuevo.
+  async function pasar(p, version, yaw, pitch, camina) {
+    clearTimeout(cierre);
+    el('error').hidden = true;
+    const dibujo = visor.getRenderer(), gl = dibujo.contexto(), vista = visor.getConfig(), otro = p !== actual;
+    const rumbo = q => centros[q.id][3] * RAD, enGrafica = (q, v, foto, forma) => ({ ...(ruta && tonos.get(archivo(q, v))), ...foto, forma, centro: centros[q.id], rumbo: rumbo(q), vaov: q.vaov * RAD });
+    let ruta = camina && !quieto.matches && rutaEntre(actual.id, p.id, version), foto, falla;
+    const traida = alistar(p, version), formasListas = ruta && Promise.all([traerForma(archivoForma(actual, mostrada)), traerForma(archivoForma(p, version))]);
+    const lista = traida.lista.then(ok => { if (!ok) throw new Error(ok === false ? 'Foto no disponible' : 'Sin decodificar'); });
+    const llega = Promise.all([lista, formasListas]).then(([, f]) => [traida, f]);
+    const espera = ms => new Promise(ok => setTimeout(ok, ms));
+    try {
+      let datos = await Promise.race([llega, espera(400)]);
+      const cam = dibujante();
+      // En algunas computadoras el dibujo tarda unos segundos en quedar listo la primera vez: si pasa de 1.2 s, se cambia de foto sin caminar y mientras se sigue preparando.
+      for (let n = 0; n < 40 && !gl.isContextLost() && !cam.listo(); n++) await espera(30);
+      const dibuja = !gl.isContextLost() && cam.listo();
+      // Si la foto tarda, se alcanza a girar y a dar medio paso con la de ahora; para eso ya debe estar su forma.
+      const propia = ruta && (datos ? datos[1][0] : await Promise.race([traerForma(archivoForma(actual, mostrada)), null]));
+      if (!dibuja || !propia || datos && !datos[1][1]) ruta = null;
+      if (!ruta && !datos) { await lista; datos = [traida]; }
+      if (gl.isContextLost()) return false;
+      const mitad = Math.atan(Math.tan(campoDe(LENTE) * RAD / 2) * pano.clientHeight / pano.clientWidth); // De arriba abajo se alcanza a mirar lo mismo que en el visor.
+      visor.soltar(); // Mientras se esperaba, la persona pudo girar o acercar: se parte de la vista de este momento.
+      const lente0 = lenteDe(visor.getHfov()), lente1 = otro ? LENTE : lente0, alto0 = visor.getPitch() * RAD, yaw0 = visor.getYaw();
+      if (!otro) [yaw, pitch] = [yaw0, visor.getPitch()];
+      let de = enGrafica(actual, mostrada, dibujo.foto(), ruta ? cuerpoDe(actual, mostrada, propia) : cam.lejos), a = null;
+      const desde = { rumbo: rumbo(actual) - yaw0 * RAD, alto: alto0 }, hasta = { rumbo: rumbo(p) - yaw * RAD, alto: pitch * RAD };
+      const viaje = ruta ? new Caminata(ruta, desde, hasta, corteEntre(actual.id, p.id)) : { dura: quieto.matches ? .25 : otro ? .7 : .45, en(t) {
+        const k = Math.max(0, Math.min(1, t / this.dura)), s = k * k * (3 - 2 * k), q = { lugar: [0, 0, 0], rumbo: desde.rumbo, alto: desde.alto + (hasta.alto - desde.alto) * s };
+        return { de: q, a: q, s: k, k: s };
+      } };
+      const ponLlegada = ([t, f]) => {
+        clearTimeout(aviso);
+        el('carga').hidden = true;
+        a = enGrafica(p, version, foto = enLaGrafica(t), ruta ? cuerpoDe(p, version, f[1]) : cam.lejos);
+        siguiente = {}; // La textura ya es de este paso.
+        cam.tono();
+        if (!ruta) { a.rumbo = desde.rumbo + yaw * RAD; return; } // Cada foto se queda con su propia vista mientras una se funde en la otra.
+        cam.mide(de, a, [.3, .5, .7].map(x => { const q = viaje.en(viaje.dura * x).de; return { lugar: q.lugar, vista: { rumbo: q.rumbo, alto: q.alto, campo: campoDe(LENTE) * RAD, lado: 1 } }; }));
+        dibujo.sigue();
+      };
+      if (datos) ponLlegada(datos);
+      else llega.then(d => { datos = d; }, e => { falla = e; });
+      paso = { giro: 0, alto: 0, prisa: 1, libre: false };
+      vista.draggable = false;
+      dibujo.pausa = true;
+      let t = 0, antes = 0, anda = 1, q;
+      nitidez.tiempos = [];
+      if (dibuja) await new Promise((fin, mal) => {
+        const cuadro = ahora => {
+          try {
+            if (falla || gl.isContextLost()) throw falla || new Error('Sin memoria gráfica');
+            if (!a && datos) { if (datos[1] && !datos[1][1]) throw new Error('Sin forma'); ponLlegada(datos); antes = 0; }
+            const dt = antes ? Math.min(.05, (ahora - antes) / 1000) : 0;
+            if (antes) aprendeNitidez(ahora - antes);
+            antes = ahora;
+            const falta = viaje.en(t).s > .05 && !a ? 0 : 1;
+            anda += (falta * paso.prisa - anda) * Math.min(1, dt * 7);
+            t = Math.min(viaje.dura, t + dt * anda);
+            q = viaje.en(t, paso.libre);
+            const k = Math.min(1, t / Math.min(.9, viaje.dura)), lente = lente0 + (lente1 - lente0) * k * k * (3 - 2 * k);
+            const mueve = v => ({ lugar: v.lugar, rumbo: v.rumbo + paso.giro * RAD, alto: limitar(v.alto + paso.alto * RAD, Math.min(alto0, vista.minPitch * RAD + mitad), Math.max(alto0, vista.maxPitch * RAD - mitad)) });
+            q.fin = mueve(q.a);
+            cam.pinta(de, a, { campo: campoDe(lente) * RAD, de: q.de === q.a ? q.fin : mueve(q.de), a: q.fin }, q.s, nitidez.escala, q.k);
+            dibujo.sigue();
+            if (t < viaje.dura || !a) requestAnimationFrame(cuadro); else fin();
+          } catch (e) { mal(e); }
+        };
+        requestAnimationFrame(cuadro);
+      });
+      if (ruta) for (const [ruta, { cielo, piso, techo }] of [[archivo(actual, mostrada), de], [archivo(p, version), a]]) tonos.set(ruta, { cielo, piso, techo });
+      for (const f of actual.flechas) visor.removeHotSpot(f.a);
+      dibujo.ponFoto(foto);
+      foto = null;
+      const giro = ruta ? (rumbo(p) - q.fin.rumbo) / RAD : yaw - paso.giro;
+      visor.stopMovement(); // Un doble clic para apurar el paso pudo dejar un acercamiento a medias.
+      Object.assign(vista, { yaw: ((giro + 540) % 360 + 360) % 360 - 180, pitch: ruta || paso.alto ? q.fin.alto / RAD : pitch, hfov: campoDe(lente1), northOffset: p.norte, panorama: await precargar(archivo(p, version)) });
+      for (const h of flechasDe(p)) visor.addHotSpot(h);
+      if (paso.libre) llegada = [Infinity, Infinity]; // La persona movió la vista al caminar: se queda donde la dejó.
+      return true;
+    } catch (e) {
+      if (foto) dibujo.suelta(foto);
+      if (e.message === 'Foto no disponible') throw e;
+      return false;
+    } finally {
+      paso = null;
+      vista.draggable = true;
+      dibujo.pausa = false;
+      caminador?.guarda();
+      if (!gl.isContextLost()) dibujo.sigue();
+    }
+  }
+
+  const flechasDe = p => p.flechas.map(f => ({ id: f.a, type:'info', get pitch() { return enPiso(f); }, set pitch(v) {}, yaw:f.yaw, cssClass:'salto',
+    createTooltipFunc: anillo, createTooltipArgs: f }));
 
   async function cargar(p, angulo, conPaso, version = versionPara(p), cambio = false) {
     const [yaw, pitch, campo] = angulo, lente = limitar(lenteDe(campo), LEJOS, CERCA);
@@ -5148,34 +5789,39 @@ return {
     lateral.hidden = true;
     clearTimeout(cierre);
     el('error').hidden = true;
+    clearTimeout(aviso);
     aviso = setTimeout(() => { el('carga').hidden = false; }, 700);
     const ruta = await precargar(archivo(p, version));
     if (!ruta) throw new Error('Foto no disponible');
     viva = false;
     if (visor) visor.destroy();
     perdida = false;
-    const apertura = conPaso && !quieto.matches;
     visor = pannellum.viewer('panorama', {
       type: 'equirectangular', panorama: ruta, haov: p.haov, vaov: p.vaov,
       pitch, yaw, hfov: campoDe(lente), minHfov: campoDe(CERCA), maxHfov: campoDe(LEJOS),
       minPitch: -62, maxPitch: p.maxPitch, avoidShowingBackground: true, northOffset: p.norte,
       autoLoad: true, sceneFadeDuration: 0, ignoreGPanoXMP: true, showControls: false,
       keyboardZoom: true, escapeHTML: true, strings: { loadingLabel: '', bylineLabel: '' },
-      hotSpots: p.flechas.map(f => ({ type:'info', get pitch() { return enPiso(f); }, set pitch(v) {}, yaw:f.yaw, cssClass:'salto',
-        createTooltipFunc: anillo, createTooltipArgs: f }))
+      hotSpots: flechasDe(p)
     });
-    visor.on('animatefinished', apuntar);
+    visor.on('animatefinished', () => { apuntar(); prever(); });
     pano.__visor = visor;
     await new Promise((ok, fallo) => { visor.on('load', ok); visor.on('error', fallo); setTimeout(fallo, 30000); });
     viva = true;
+    visor.resize();
+    entrar(p, version, conPaso, cambio, lente);
+  }
+
+  // Lo que cambia en la pantalla al llegar a un punto o a otra versión, con la foto ya puesta.
+  function entrar(p, version, conPaso, cambio, lente) {
     clearTimeout(aviso);
     el('carga').hidden = true;
     actual = p;
     mostrada = version;
     pintarVersiones(p);
-    acomodar(apertura ? lente * 1.28 : lente); // Aquí y no al crear el visor: el celular pudo girar mientras bajaba la foto.
+    acomodar(lente); // Aquí y no al crear el visor: el celular pudo girar mientras bajaba la foto.
     if (!cambio) nivelar();
-    visor.resize();
+    visor.setUpdate(false); // Dibuja una vez, ya con las flechas en su lugar.
     cuerpo.dataset.escenaLista = p.id;
     if (conservarHash) history.replaceState(null, '', '#' + p.id);
     const titulo = el('punto');
@@ -5187,13 +5833,12 @@ return {
       else btn.removeAttribute('aria-current');
     }
     for (const f of p.flechas) {
-      const vecino = porId.get(f.a);
-      precargar(archivo(vecino, versionPara(vecino)));
+      const vecino = porId.get(f.a), v = versionPara(vecino);
+      precargar(archivo(vecino, v));
+      traerForma(archivoForma(vecino, v));
     }
-    if (apertura) {
-      fase('apertura');
-      await animar(700, k => visor.setHfov(campoDe(lente * (1.28 - .28*k)), false));
-    }
+    alistarForma(p, version);
+    prever();
     fase('lista');
     apuntar();
   }
@@ -5207,20 +5852,22 @@ return {
     const conPaso = !!actual && cuerpo.dataset.fase === 'lista';
     const antes = viva && [visor.getPitch(), visor.getYaw(), lenteDe(visor.getHfov())];
     try {
-      if (conPaso && !quieto.matches) {
+      if (conPaso) {
         visor.stopMovement();
-        const y = visor.getYaw(), ang = visor.getPitch(), lente = lenteDe(visor.getHfov());
-        const giro = salto ? ((salto.yaw - y + 540) % 360) - 180 : 0;
-        const destinoPitch = salto ? limitar(salto.pitch * .25, -12, 12) : 0;
-        const finLente = Math.min(CERCA, lente * 2);
-        fase('avance');
         lateral.hidden = true;
-        await animar(620, k => visor.lookAt(ang+(destinoPitch-ang)*k, y+giro*k, campoDe(lente+(finLente-lente)*k), false));
+        delete cuerpo.dataset.escenaLista;
+        fase('avance');
+        aviso = setTimeout(() => { el('carga').hidden = false; }, 1200);
+        // Si adonde se va hay muebles puestos, el rótulo que lo aclara sale desde que se empiezan a ver.
+        const rotulo = rotulos[versionPara(p)];
+        if (rotulo) Object.assign(el('rotulo'), { textContent: rotulo, hidden: false });
       }
       const vista = !actual && vistas[new URLSearchParams(location.search).get('vista')]?.[id];
       const [yaw, pitch, campo] = vista || [mira(p, salto && actual?.id) ?? salto?.llega ?? p.yaw, mirada(versionPara(p)), p.campo];
       llegada = [yaw, vista ? Infinity : pitch]; // La vista que pide la liga no se toca.
-      await cargar(p, [yaw, pitch, Math.min(campo, campoDe(LENTE))], conPaso);
+      if (conPaso && await pasar(p, versionPara(p), yaw, pitch, true)) {
+        entrar(p, versionPara(p), true, false, LENTE);
+      } else await cargar(p, [yaw, pitch, Math.min(campo, campoDe(LENTE))], conPaso);
     } catch {
       avisarFalla(id, salto, antes);
     } finally {
@@ -5250,32 +5897,6 @@ return {
     rotulo.hidden = !rotulos[mostrada];
   }
 
-  // Copia lo que se ve ahora, para fundirlo con la otra versión sin que la pantalla pase a negro.
-  function fotoFija() {
-    try {
-      const r = visor.getRenderer();
-      const rad = Math.PI / 180;
-      r.render(visor.getPitch() * rad, visor.getYaw() * rad, visor.getHfov() * rad);
-      const img = new Image();
-      img.className = 'foto-fija';
-      img.alt = '';
-      img.src = r.getCanvas().toDataURL('image/jpeg', .86);
-      return img.decode().then(() => { pano.after(img); return img; }, () => null);
-    } catch {
-      return Promise.resolve(null);
-    }
-  }
-  function desvanecer(img) {
-    if (!img) return;
-    if (quieto.matches) { img.remove(); return; }
-    requestAnimationFrame(() => {
-      img.style.opacity = '0';
-      const quitar = () => img.remove();
-      img.addEventListener('transitionend', quitar, { once: true });
-      setTimeout(quitar, 500);
-    });
-  }
-
   async function cambiarVersion(v) {
     const p = actual;
     if (ocupado || !p || v === mostrada || !tiene(p, v) || cuerpo.dataset.fase !== 'lista') return;
@@ -5284,29 +5905,32 @@ return {
     const previa = mostrada, eleccionPrevia = elegida;
     elegida = v;
     const espera = setTimeout(() => { el('carga').hidden = false; }, 700);
-    let fija = null, angulo = null;
+    let angulo = null;
     try {
       // Mientras baja la otra versión, la de ahora sigue a la vista y se puede mover.
       if (!await precargar(archivo(p, v))) throw new Error('Foto no disponible');
       clearTimeout(espera);
       visor.stopMovement();
       angulo = [visor.getYaw(), visor.getPitch(), visor.getHfov()];
-      fija = await fotoFija();
-      await cargar(p, angulo, false, v, true);
-      desvanecer(fija);
-      if (previa === 'vacia') setTimeout(haciaLosMuebles, quieto.matches ? 0 : 320, p); // Ya que terminó el fundido.
+      fase('cambio');
+      delete cuerpo.dataset.escenaLista;
+      lateral.hidden = true;
+      if (rotulos[v]) Object.assign(el('rotulo'), { textContent: rotulos[v], hidden: false });
+      if (await pasar(p, v)) {
+        entrar(p, v, false, true, lenteDe(visor.getHfov()));
+      } else await cargar(p, angulo, false, v, true);
+      if (previa === 'vacia') setTimeout(haciaLosMuebles, 0, p);
     } catch {
       clearTimeout(espera);
       clearTimeout(aviso);
       elegida = eleccionPrevia;
       let repuesta = viva; // Si la foto no llegó, la escena de antes sigue pintada: no hay que rehacerla.
-      if (viva) { cuerpo.dataset.escenaLista = p.id; fase('lista'); apuntar(); }
+      if (viva) { visor.setUpdate(false); pintarVersiones(p); cuerpo.dataset.escenaLista = p.id; fase('lista'); apuntar(); }
       else try {
         if (!angulo) angulo = [visor.getYaw(), visor.getPitch(), visor.getHfov()];
         await cargar(p, angulo, false, previa, true);
         repuesta = true;
       } catch { clearTimeout(aviso); }
-      fija?.remove();
       if (!repuesta) { avisarFalla(p.id); return; }
       el('carga').hidden = true;
       el('error').textContent = 'No se pudo cargar esta versión.';
