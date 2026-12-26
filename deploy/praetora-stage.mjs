@@ -11,7 +11,7 @@ const rootFiles = [
   'hero-frente-1600.webp','hero-frente-2560.webp','hero-poster.webp','index.html',
   'invertir.html','propiedad.html','san-miguel.html','styles.css'
 ];
-const media = new Set(['.jpg','.jpeg','.webp','.png','.svg','.mp4','.ico','.avif','.woff','.woff2']);
+const media = new Set(['.jpg','.jpeg','.webp','.png','.svg','.mp4','.ico','.avif','.woff','.woff2','.bin']); // .bin: la forma de cada cuarto, para caminar en los recorridos
 const textAssets = new Set(['assets/entrada/fuentes.txt','assets/servicios/fuentes.txt']);
 const tours = new Set(['olivos', 'cordoba', 'granada']);
 const maxBytes = 25 * 1024 * 1024;
