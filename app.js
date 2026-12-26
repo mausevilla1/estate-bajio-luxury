@@ -292,6 +292,12 @@ function initHeaderScroll() {
 
   function esActivoDeInversion(p) { return !!p.llaves || p.id === 'activo-1'; }
 
+  /* Cómo se entrega la casa: las del Club, sin muebles y con cocina equipada
+     (Luis, 27-oct). Sale en la ficha técnica y en los ganchos de compu. */
+  function entregaDe(p) {
+    return p.entorno === 'malanquin' ? 'Sin muebles y con cocina equipada' : '';
+  }
+
   /* FICHA TÉCNICA — lo que sigue a las fotos, en cinco paneles:
      1 ficha (nombre, precio y cifras) · 2 distribución · 3 la casa ·
      4 el entorno · 5 contacto. Un panel sin datos no se dibuja. */
@@ -321,7 +327,10 @@ function initHeaderScroll() {
         cifra(p.bathrooms, 'Baños') +
         cifra(p.garage ? p.garage + ' autos' : null, 'Cochera');
       columnas = 3;
-      filas = fila('Tipología', p.type) + fila('Estatus', p.status);
+      filas = fila('Tipología', p.type) +
+        fila('Recámaras', p.recamarasDetalle) +
+        fila('Entrega', entregaDe(p)) +
+        fila('Estatus', p.status);
     }
 
     // Los planos van escondidos: este enlace los muestra junto a las fotos.
@@ -1137,7 +1146,8 @@ function initHeaderScroll() {
       String(p.llavesDetalle || '').split(/\.\s*/).filter(Boolean).forEach(function (s) { g.push(s); });
       if (p.caminando) g.push(p.caminando);
     } else {
-      if (p.entorno === 'malanquin') g.push('Se entrega sin muebles y con cocina equipada');
+      var entrega = entregaDe(p);
+      if (entrega) g.push('Se entrega ' + entrega.charAt(0).toLowerCase() + entrega.slice(1));
       (p.caracteristicas || []).forEach(function (c) { g.push(c); });
     }
     return g;
