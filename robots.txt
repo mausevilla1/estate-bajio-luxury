@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://praetora.mx/sitemap.xml

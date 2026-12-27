@@ -1,0 +1,9 @@
+{
+  "name": "praetora-landing",
+  "compatibility_date": "2026-10-12",
+  "assets": {
+    "directory": ".praetora-public",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
