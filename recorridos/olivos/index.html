@@ -57,7 +57,10 @@ const recorrido = (() => {
         partes.push(value);
         sigue();
       }
-      return URL.createObjectURL(new Blob(partes, { type: tipo }));
+      // Safari da por buena una descarga que se cortó a la mitad. Cada WebP dice en sus primeros bytes cuánto mide: si llegó menos, no sirve.
+      const foto = new Blob(partes, { type: tipo });
+      if (foto.size < 8 + new DataView(await foto.slice(0, 8).arrayBuffer()).getUint32(4, true)) throw new Error('Foto incompleta');
+      return URL.createObjectURL(foto);
     } finally { clearTimeout(reloj); }
   }
   // Entrega la dirección local de la foto, o null si no llegó. Lo que falla no se guarda: el siguiente intento la vuelve a pedir.
@@ -65,8 +68,10 @@ const recorrido = (() => {
     if (!fotos.has(ruta)) fotos.set(ruta, bajar(ruta, priority).catch(() => { fotos.delete(ruta); return null; }));
     return fotos.get(ruta);
   }
+  // La que llegó pero no se pudo abrir: se olvida, para que el siguiente intento la pida otra vez.
+  const olvidar = ruta => { fotos.delete(ruta); };
   precargar(archivo(puntos.find(p => p.id === inicio)), 'high');
-  return { puntos, inicio, archivo, precargar, conservarHash, vistas: {} };
+  return { puntos, inicio, archivo, precargar, olvidar, conservarHash, vistas: {} };
 })();
 </script>
 <style>/* Pannellum 2.5.6, https://github.com/mpetroff/pannellum */
@@ -5297,7 +5302,7 @@ function Caminata(ruta, desde, hasta, corte) {
 <script>
 (() => {
   'use strict';
-  const { puntos, inicio, archivo, precargar, vistas, conservarHash } = recorrido;
+  const { puntos, inicio, archivo, precargar, olvidar, vistas, conservarHash } = recorrido;
   const porId = new Map(puntos.map(p => [p.id, p]));
   const el = id => document.getElementById(id);
   const pano = el('panorama');
@@ -5580,15 +5585,22 @@ function Caminata(ruta, desde, hasta, corte) {
     await im.decode();
     return im;
   }
+  // Si no llegó, se pide otra vez antes de avisar: casi siempre fue un corte de un momento.
+  const pedir = async ruta => await precargar(ruta) || precargar(ruta);
+  async function abreBien(url) {
+    const im = new Image();
+    im.src = url;
+    try { await im.decode(); return true; } catch { return false; } finally { im.removeAttribute('src'); }
+  }
   function alistar(p, version) {
     const ruta = archivo(p, version);
     if (siguiente.ruta === ruta && (!siguiente.gl || siguiente.gl === visor.getRenderer().contexto())) return siguiente;
     if (siguiente.foto && siguiente.gl === visor.getRenderer().contexto()) visor.getRenderer().suelta(siguiente.foto);
     if (siguiente.im) suelta(siguiente.im);
-    const esta = siguiente = { ruta, lista: precargar(ruta).then(async url => {
+    const esta = siguiente = { ruta, lista: pedir(ruta).then(async url => {
       if (!url) return false;
       const im = await decodificar(url).catch(() => null);
-      if (!im) return null;
+      if (!im) { olvidar(ruta); return null; }
       if (siguiente !== esta) suelta(im); // Ya se escogió otra.
       else esta.im = im;
       return true;
@@ -5791,8 +5803,10 @@ function Caminata(ruta, desde, hasta, corte) {
     el('error').hidden = true;
     clearTimeout(aviso);
     aviso = setTimeout(() => { el('carga').hidden = false; }, 700);
-    const ruta = await precargar(archivo(p, version));
+    const ruta = await pedir(archivo(p, version));
     if (!ruta) throw new Error('Foto no disponible');
+    // La vista de ahora no se quita hasta saber que la nueva sí abre.
+    if (viva && !await abreBien(ruta)) { olvidar(archivo(p, version)); throw new Error('Foto no disponible'); }
     viva = false;
     if (visor) visor.destroy();
     perdida = false;
@@ -5806,7 +5820,8 @@ function Caminata(ruta, desde, hasta, corte) {
     });
     visor.on('animatefinished', () => { apuntar(); prever(); });
     pano.__visor = visor;
-    await new Promise((ok, fallo) => { visor.on('load', ok); visor.on('error', fallo); setTimeout(fallo, 30000); });
+    try { await new Promise((ok, fallo) => { visor.on('load', ok); visor.on('error', fallo); setTimeout(fallo, 30000); }); }
+    catch (e) { olvidar(archivo(p, version)); throw e; }
     viva = true;
     visor.resize();
     entrar(p, version, conPaso, cambio, lente);
